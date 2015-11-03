@@ -1,4 +1,4 @@
-cygwin 下安装 sshd
+windows 下安装 cygwin 和 sshd
 ===
 
 由于习惯了 linux 命令行，我在 windows 下一般会安装一个 cygwin 环境，为了能够使用 ssh 登录机器，同时还会安装上 sshd 服务。
@@ -8,6 +8,15 @@ cygwin 经过这么多年的发展，已经日趋成熟，安装配置也相对�
 安装镜像选择一个国内速度较快的源，我一般用 ustc http://mirrors.ustc.edu.cn/。
 软件包选择界面搜索一下 ssh，选上 openssh 服务器和客户端。
 其他软件包按需选择，vim, wget, curl, tar, find, git 等这些常用的都可以选上，然后一路 next 即可完成安装。
+
+我通常会将 cygwin 下驱动器前缀从 "/cygdrive" 修改为 "/"，这样使用 "/c", "/d" 就可以访问 C 盘 D 盘。
+并将 "/home" 目录定位到 "D:\home"，这样我删除 cygwin 整个目录重装时我保存到 home 目录的东西不会丢。
+即将 "/etc/fstab" 文件内容修改如下:
+
+```sh
+none / cygdrive binary,posix=0,user 0 0
+D:/home /home ntfs binary,posix=0,user 0 0
+```
 
 安装完成后各种客户端工具就可以使用了，但 sshd 服务还要再额外配置一下，
 配置过程也相对简单，cygwin 提供了一个配置脚本 ssh-host-config，需要注意的是要以超级管理员 (Administrator) 权限运行这个脚本。
