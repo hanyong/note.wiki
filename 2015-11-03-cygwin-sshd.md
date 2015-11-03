@@ -5,7 +5,7 @@ windows 下安装 cygwin 和 sshd
 cygwin 经过这么多年的发展，已经日趋成熟，安装配置也相对简单。
 下载运行[安装程序](https://cygwin.com/setup-x86.exe)，默认安装路径为 "C:\cygwin"，我一般会改成 "D:\cygwin"，
 通常我会把 cygwin 安装程序本身和安装包下载也放到这个目录。
-安装镜像选择一个国内速度较快的源，我一般用 ustc http://mirrors.ustc.edu.cn/。
+安装镜像选择一个国内速度较快的源，我一般用 ustc http://mirrors.ustc.edu.cn/ 。
 软件包选择界面搜索一下 ssh，选上 openssh 服务器和客户端。
 其他软件包按需选择，vim, wget, curl, tar, find, git 等这些常用的都可以选上，然后一路 next 即可完成安装。
 
