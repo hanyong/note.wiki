@@ -2,6 +2,7 @@ windows 下安装 cygwin 和 sshd
 ===
 
 由于习惯了 linux 命令行，我在 windows 下一般会安装一个 cygwin 环境，为了能够使用 ssh 登录机器，同时还会安装上 sshd 服务。
+
 cygwin 经过这么多年的发展，已经日趋成熟，安装配置也相对简单。
 下载运行[安装程序](https://cygwin.com/setup-x86.exe)，默认安装路径为 "C:\cygwin"，我一般会改成 "D:\cygwin"，
 通常我会把 cygwin 安装程序本身和安装包下载也放到这个目录。
@@ -125,3 +126,5 @@ Accepted publickey for hanyong from 42.120.74.99 port 32992 ssh2: RSA SHA256:6uE
 开始报 ".ssh" 目录权限问题，设置 "chmod 700 .ssh"，修正后报 "$HOME" 目录权限问题，设置 "chmod 755 ~", 之后使用 publickey 登录 ok。
 
 修复问题后重新安装 sshd 服务去掉 "-e" 参数，恢复默认配置。
+停掉所有 sshd 进程 (断开所有 ssh 连接), 执行 `cygrunsrv --remove sshd` 删除服务, 
+再重新运行 ssh-host-config，是否覆盖配置选择 no, 重新安装服务即可.
