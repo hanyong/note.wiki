@@ -176,7 +176,7 @@ LiveCD 默认也不支持 lvm, 重启到 LiveCD 安装 lvm2 后也不能自动�
 ```sh
 # vim 基本配置
 sudo tee /etc/vim/vimrc.local <<EOF
-set ts=4 sw=4 nu
+set ts=4 sw=4 "nu
 "set et
 set nobackup
 set backupdir=~/tmp,/tmp,.
