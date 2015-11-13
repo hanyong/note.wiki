@@ -1,4 +1,8 @@
+<html>
+<head>
 <title>xxx</title>
+</head>
+<body>
 
 电脑笔记
 ===
@@ -14,3 +18,6 @@
 * [ubuntu 自动网络安装](ubuntu-netboot-preseed)
 * [ubuntu 服务器网络配置](2015-03-29-ubuntu-server-network-config)
 * [ubuntu 服务器安装桌面环境](2015-03-30-ubuntu-server-install-desktop)
+
+</body>
+</html>
