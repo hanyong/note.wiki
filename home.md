@@ -1,6 +1,4 @@
-<!-- --- title: home oolap.com -->
-
-电脑笔记
+计算机笔记 oolap.com
 ===
 
 ## 电脑使用
