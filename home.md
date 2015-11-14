@@ -7,6 +7,10 @@
 
 * [ubuntu 访问局域网机器](2015-03-22-ubuntu-access-lan)
 
+## 系统开发
+
+* [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss) 2015-11-14
+
 ## 系统运维
 
 * [ubuntu 12.04 快速安装](ubuntu-1204-quick)
