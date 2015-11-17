@@ -220,7 +220,10 @@ sudo chmod +x /usr/share/doc/git/contrib/workdir/git-new-workdir
 # 其他设置说明推荐参考这篇文章.
 sudo aptitude remove -y indicator-appmenu
 sudo aptitude remove -y overlay-scrollbar liboverlay-scrollbar3-0.2-0 liboverlay-scrollbar-0.2-0
-sudo aptitude install -y gnome-panel
+# 同时安装 `libdesktop-agnostic-cfg-gconf`, 一些软件配置要安装这个才能使用 gconf-editor 修改, 
+# 同时可避免 awn dock 启动时出现一个讨厌的绿色 "+" 号,
+# 参考: https://bugs.launchpad.net/awn/+bug/990774.
+sudo aptitude install -y gnome-panel libdesktop-agnostic-cfg-gconf
 # "GNOME Classic (No effects)" 默认使用 metacity, "GNOME Classic" 默认使用 compiz.
 # 如果要使用 compiz, 可安装相应配置管理和插件
 sudo aptitude install -y compiz compizconfig-settings-manager compiz-plugins-extra compiz-plugins-main compiz-plugins
@@ -228,9 +231,7 @@ sudo aptitude install -y compiz compizconfig-settings-manager compiz-plugins-ext
 
 # awn dock.
 #`-R` 避免安装一堆用不着的 awn 推荐依赖. 
-# 安装 `libdesktop-agnostic-cfg-gconf` 避免 dock 启动时出现一个讨厌的绿色 "+" 号,
-# 参考: https://bugs.launchpad.net/awn/+bug/990774.
-sudo aptitude install -R -y avant-window-navigator awn-settings awn-applet-cairo-main-menu libdesktop-agnostic-cfg-gconf
+sudo aptitude install -R -y avant-window-navigator awn-settings awn-applet-cairo-main-menu
 
 # vim
 # 需要安装 `vim-gnome` 后才能简单在 vim 中复制内容到 gnome 剪贴板.
