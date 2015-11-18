@@ -175,7 +175,7 @@ LiveCD 默认也不支持 lvm, 重启到 LiveCD 安装 lvm2 后也不能自动�
 
 ```sh
 # vim 基本配置
-sudo tee /etc/vim/vimrc.local <<EOF
+sudo tee /etc/vim/vimrc.local <<'EOF'
 set ts=4 sw=4 "nu
 "set et
 set nobackup
@@ -187,6 +187,29 @@ EOF
 sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
 NAME_REGEX="^[a-z][-a-z0-9_.]*$"
 ' /etc/adduser.conf
+
+# 配置基本环境变量
+sudo tee /etc/profile.d/local.sh <<'EOF'
+export EDITOR=vim
+
+#JAVA_HOME=/opt/jdk1.6.0_45
+#JAVA_HOME=/opt/jdk1.7.0_67
+JAVA_HOME= /opt/jdk1.8.0_65
+PATH=${JAVA_HOME}/bin:${PATH}
+
+#M2_HOME=/opt/apache-maven-2.2.1
+#M2_HOME=/opt/apache-maven-3.0.5
+M2_HOME=/opt/apache-maven-3.2.3
+PATH=${M2_HOME}/bin:${PATH}
+
+unset JAVA_HOME M2_HOME
+
+PATH=${PATH}:${HOME}/usr/local/bin
+
+export SWT_GTK3=0
+export LIBOVERLAY_SCROLLBAR=0
+EOF
+#>
 
 # 基本工具
 sudo apt-get update
