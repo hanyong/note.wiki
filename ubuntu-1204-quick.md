@@ -455,13 +455,17 @@ git config --global push.default current
 
 运行 `avant-window-navigator`.
 
-* "首选项", -"Size of icons" 设置为 "40" pixels-.
-"Position on the screen" 设置为 "左边".
-勾选 "Start Awn automatically".
+* "首选项"
+	* "Size of icons" 设置为 "40" pixels.
+	* "Style" 选择 "Lucido"
+	* "Position on the screen" 设置为 "左边".
+	* 勾选 "Start Awn automatically".
 * "Task Manager", 取消 "Group common windows".
 * "Applets" 设置仅需要保留 "Cairo Main Menu", "分隔符", "任务管理器" 3 项.
 "Cairo Main Menu" 旁边带的 "Places" 上右键选择 "Remove Icon" 去掉这个图标.
 * "Advanced", "Offset" 设置为 "7".
+
+>也可以通过 `gconf-editor` 或对应命令行工具编辑 awn 配置.
 
 awn 设置好后删除底面板上的 "task list".
 
