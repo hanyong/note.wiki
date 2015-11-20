@@ -390,6 +390,11 @@ gsettings set org.gnome.gedit.preferences.editor ensure-trailing-newline false
 
 ## gnome-terminal
 # "编辑" -> "配置文件首选项".
+# "常规" tab, 选择 "使用自定义默认终端大小", 默认大小设置 132x36.
+# (实际使用 132x34, 貌似这里有个 bug, 设置的时候行数要加两行)
+gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Profile0/use_custom_default_size true
+gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_columns 136
+gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_rows 36
 # "颜色" tab, 取消 "使用系统主题中的颜色",
 gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Default/use_theme_colors false
 # "内置方案" 选择 "白底黑字"
@@ -398,6 +403,9 @@ gconftool-2 --type string --set /apps/gnome-terminal/profiles/Default/foreground
 # "黑底灰字"
 #gconftool-2 --type string --set /apps/gnome-terminal/profiles/Default/background_color '#000000000000'
 #gconftool-2 --type string --set /apps/gnome-terminal/profiles/Default/foreground_color '#AAAAAAAAAAAA'
+# "滚动" tab, "回滚" 行数设置为 5120, "不限制" 默认不选择.
+gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/scrollback_lines 5120
+#gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Profile0/scrollback_unlimited false
 
 ## sunpinyin
 # 运行 `/usr/lib/ibus-sunpinyin/ibus-setup-sunpinyin`.
