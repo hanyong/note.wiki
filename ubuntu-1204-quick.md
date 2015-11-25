@@ -393,7 +393,7 @@ gsettings set org.gnome.gedit.preferences.editor ensure-trailing-newline false
 # "常规" tab, 选择 "使用自定义默认终端大小", 默认大小设置 132x36.
 # (实际使用 132x34, 貌似这里有个 bug, 设置的时候行数要加两行)
 gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Profile0/use_custom_default_size true
-gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_columns 136
+gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_columns 132
 gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_rows 36
 # "颜色" tab, 取消 "使用系统主题中的颜色",
 gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Default/use_theme_colors false
