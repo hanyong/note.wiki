@@ -5,10 +5,6 @@
 
 * [ubuntu 访问局域网机器](2015-03-22-ubuntu-access-lan)
 
-## 系统与应用开发
-
-* [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss) 2015-11-14
-
 ## 系统运维
 
 * [ubuntu 12.04 快速安装](ubuntu-1204-quick)
@@ -16,3 +12,8 @@
 * [ubuntu 自动网络安装](ubuntu-netboot-preseed)
 * [ubuntu 服务器网络配置](2015-03-29-ubuntu-server-network-config)
 * [ubuntu 服务器安装桌面环境](2015-03-30-ubuntu-server-install-desktop)
+* [shell 下 PATH 和其他环境变量说明](2015-12-01-shell-path-env)
+
+## 系统与应用开发
+
+* [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss) 2015-11-14
