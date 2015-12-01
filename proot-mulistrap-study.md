@@ -360,3 +360,36 @@ dpkg --configure -a
 ```
 
 完成初始 configure, 或执行 apt-get 安装更多软件包.
+
+可完成配置的最少 packages, multistrap 配置如下:
+
+```
+[General]
+bootstrap=Ubuntu
+aptsources=Ubuntu
+omitrequired=true
+#omitpreinst=false
+ignorenativearch=true
+# omit tarball, (1) it layout omit root dir (2) if always delete build dir, 
+# we can manual create tarball easily if we want, and we can custom the system more nice.
+#tarballname=ubu1404.tar.gz
+
+[Ubuntu]
+packages=libc-bin coreutils findutils mawk sed grep dash apt
+#bash passwd hostname
+source=http://mirrors.ustc.edu.cn/ubuntu/
+keyring=ubuntu-keyring
+suite=trusty
+#components=main universe
+components=main
+omitdebsrc=true
+```
+
+保护一些最基本软件包和 dpkg, configure 需要一些初始的空文件夹,
+使用 apt 代替 dpkg, 其解压时自动创建了 `/var/log` 空文件夹.
+
+```
+rm -rfv ubu1404/* && multistrap -d ubu1404/ -f ubu1404.conf
+~/software/proot-x86_64 -0 -b /dev -b /proc -b /sys -r ubu1404 dpkg --configure -a
+apt-get -o Dir=$PWD/ubu1404/ -o Apt::Get::Download-Only=false -o Apt::Install-Recommends=false -o Dir::State::Status=$PWD/ubu1404/var/lib/dpkg/status install base-passwd
+```
