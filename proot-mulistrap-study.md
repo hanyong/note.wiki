@@ -203,8 +203,8 @@ dpkg: warning: parsing file '/var/lib/dpkg/status' near line 4 package 'dpkg':
 从日志看安装 base-passwd 时就出现安装的包为空了.
 用 `--print-debs` 看了下我们当前会安装的包,
 修改 required 再加上 `base-passwd perl-base mawk debconf` 几个包.
-安装时还是报错, 看日志安装脚本依赖 sed, 再加上 sed 包.
-这次没有报错, 但看日志还有报 grep 没有找到, grep 也加上.
+安装时还是报错, 看日志安装脚本依赖 sed, 再加上 `sed` 包.
+这次没有报错, 但看日志还有报 grep 没有找到, `grep` 也加上.
 另外最后报了一句 `sed: can't read /home/hanyong/rootfs/ubu-min/var/lib/dpkg/info/initscripts.postinst: No such file or directory`.
 看 `proot -R` 默认不重用 `/etc/init.d/`, 可以安装不冲突, 但 `initscripts` 我们用不到.
 测试增加 `initscripts` 后多了 `sysv-rc` 等很多系统相关的软件包,
@@ -385,11 +385,154 @@ components=main
 omitdebsrc=true
 ```
 
-保护一些最基本软件包和 dpkg, configure 需要一些初始的空文件夹,
-使用 apt 代替 dpkg, 其解压时自动创建了 `/var/log` 空文件夹.
+包含一些最基本软件包和 apt。
+其实使用 dpkg 就可以完成初始 configure, 使用 apt 代替 dpkg 有两个好处:
+(1) configure 需要一些初始的空文件夹, apt 解压时会自动创建 `/var/log` 文件夹, dpkg 不会, 需要手动创建.
+(2) 可以直接利用 apt-get 安装其他软件包.
 
 ```
-rm -rfv ubu1404/* && multistrap -d ubu1404/ -f ubu1404.conf
-~/software/proot-x86_64 -0 -b /dev -b /proc -b /sys -r ubu1404 dpkg --configure -a
-apt-get -o Dir=$PWD/ubu1404/ -o Apt::Get::Download-Only=false -o Apt::Install-Recommends=false -o Dir::State::Status=$PWD/ubu1404/var/lib/dpkg/status install base-passwd
+rm -rfv * && multistrap -d . -f ../ubu1404.conf
+rsync -av ~/software/proot-x86_64 sbin/
+LANG=C sbin/proot-x86_64 -0 -b /dev -b /proc -b /sys -r . dpkg --configure -a
+```
+
+初始 configure, 仅手动绑定少量 host 路径, 
+一开始许多基本系统文件还没有, 
+安装配置 base-passwd, base-files 等基本软件包时避免 `/etc/passwd`, `/etc/host.conf` 等文件与 host 文件冲突。
+设置 `LANG=C'。
+因为 proot 会直接重用 host 的环境变量, 在非 ubuntu 系统上执行初始 configure 最好同时设置好 PATH:
+
+```
+#LANG=C PATH=/usr/sbin:/usr/bin:/sbin:/bin sbin/proot-x86_64 -0 -b /dev -b /proc -b /sys -r . dpkg --configure -a
+LANG=C sbin/proot-x86_64 -0 -b /dev -b /proc -b /sys -r . dpkg --configure -a
+```
+
+使用 apt 安装系统基本软件包:
+
+```
+LANG=C -0 -b /dev -b /proc -b /sys -b /etc/resolv.conf -r ubu1404 apt-get --no-install-recommends install base-passwd base-files bash locales
+```
+
+locales 也是很基本的软件包, 但 locales 的 postinst 脚本使用了 bash, 需要先安装 bash.
+所以先同时安装上 `base-passwd base-files bash locales` 这 4 个软件包, 推荐依赖先不安装.
+
+之后可以使用 `proot -S` 进入 guest 安装更多其他软件包, 或做其他配置.
+执行 `locale-gen en_US.UTF-8` 失败:
+
+```sh
+$ LANG=C ~/software/proot-x86_64 -S ubu1404 locale-gen en_US.UTF-8
+Generating locales...
+  en_US.UTF-8... character map file `UTF-8' not found: No such file or directory
+default character map file `ANSI_X3.4-1968' not found: No such file or directory
+failed
+Generation complete.
+$ find /usr/share/i18n/ -name '*UTF-8*'
+/usr/share/i18n/charmaps/UTF-8.gz
+```
+
+但看了下 `UTF-8` 这个文件明明是存在的, 不知道为什么, 可能是缺少什么软件包, 不知道少什么.
+跟踪了一下执行到 localedef 时报错:
+
+```sh
++ localedef -i en_US -c -f UTF-8 en_US.UTF-8
+character map file `UTF-8' not found: No such file or directory
+```
+
+看了下 "man localedef", "-f" 从默认路径找文件, 应该没问题.
+由于文件是 ".gz" 格式, 感觉是缺少 gzip 包导致.
+
+干脆先把 `gzip bzip2 xz-utils p7zip-full` 一次全装上.
+p7zip-full 在 universe 组件, 先配置下 "sources.list", 更新软件包.
+
+```
+sed -i 's/^deb/#deb/' etc/apt/sources.list.d/multistrap-ubuntu.list
+echo > etc/apt/sources.list 'deb http://mirrors.ustc.edu.cn/ubuntu/ trusty main restricted universe multiverse
+deb http://mirrors.ustc.edu.cn/ubuntu/ trusty-updates main restricted universe multiverse'
+LANG=C ~/software/proot-x86_64 -S . apt-get update
+```
+
+再执行安装:
+
+```
+LANG=C ~/software/proot-x86_64 -S . apt-get install gzip bzip2 xz-utils p7zip-full
+```
+
+再执行 `locale-gen` 果然成功了:
+
+```
+LANG=C ~/software/proot-x86_64 -S . locale-gen en_US.UTF-8 zh_CN.UTF-8 zh_CN.GBK zh_CN.GB18030
+```
+
+构建好 locales 后, 后续进入 guest 就不必设置 `LANG=C` 了.
+
+**总结**: 许多软件包的安装配置都依赖一些基础软件包, 但是其依赖管理上没说明这些依赖, 可能因为它们假设这些依赖包必定是已经存在的。
+所以, 最小安装默认把 `Priority: required` 全部安装上也是有道理的.
+只是一些软件包的安装配置试图修改 `/dev`, 启动服务等强依赖 root 权限, 安装配置会有问题, 得想办法绕过去.
+为了简化, 我们干脆不安装 required, 结果也踩了一些坑.
+
+回到 debootstrap, debootstrap 有一个 fakechroot variant 提供了一些绕过 root 权限的 work around, 看能否再利用一下.
+由于之前的尝试 debootstrap fakechroot 默认安装是有问题的, 我们调整一下: 
+(1) 梳理最小软件包 (2) 添加 `--foreign` 做两阶段安装方便在第2阶段做各种尝试.
+
+foreign 第一阶段安装后相关脚本文件都拷贝到了 `${TARGET}/debootstrap/` 目录下,
+可以在这里分析而阶段安装的过程, 主要的 3 个脚本文件是 `debootstrap`, `functions`, `suite-script`.
+fakechroot 默认会把 `/proc`, `/dev` 建成软链接, 这是不合理, 我们用 proot 绑定目录, 希望 fakechroot 不要做任何处理.
+functions 脚本找到 `setup_proc_fakechroot()`, `setup_devices_fakechroot()` 两个函数，将对应函数体置空.
+
+第二阶段脚本运行时也会检查 fakechroot 环境, 看了下脚本其只是检查 `FAKECHROOT` 变量,
+而相关脚本中没有设置该变量的地方, 猜想是 fakechroot 设置的,
+运行脚本前直接设置环境变量 `FAKECHROOT=true`, 发现可以运行通过.
+但最后有几个警告:
+
+```
+I: Configuring apt...
+I: Unpacking the base system...
+W: Failure while installing base packages.  This will be re-attempted up to five times.
+W: See //debootstrap/debootstrap.log for details (possibly the package archive is at fault)
+W: Failure while installing base packages.  This will be re-attempted up to five times.
+W: See //debootstrap/debootstrap.log for details (possibly the package archive is at fault)
+W: Failure while installing base packages.  This will be re-attempted up to five times.
+W: See //debootstrap/debootstrap.log for details (possibly the package archive is at fault)
+W: Failure while installing base packages.  This will be re-attempted up to five times.
+W: See //debootstrap/debootstrap.log for details (possibly the package archive is at fault)
+W: Failure while installing base packages.  This will be re-attempted up to five times.
+W: See //debootstrap/debootstrap.log for details (possibly the package archive is at fault)
+I: Configuring the base system...
+I: Base system installed successfully.
+```
+
+debootstrap.log 报:
+
+```
+dpkg: error: --unpack needs at least one package archive file argument
+```
+
+中间也有几个 unpack 警告, 应该还是缺少软件包.
+看了下 suite-script 脚本, 安装软件包是分为 required 和 base 的,
+最小安装 base 默认只有一个 apt 包,
+可能是因为 required 也包含了这个包导致去重后 base 为空,
+从 required 中去掉 apt 再试.
+最后还报一个错:
+
+```
+Errors were encountered while processing:
+ /var/cache/apt/archives/dash_0.5.7-4ubuntu1_amd64.deb
+sed: can't read //var/lib/dpkg/info/initscripts.postinst: No such file or directory
+```
+
+应该是 initscripts 未安装, 既然我们启用了 fakechroot, 把 initscripts 软件包也加上试试.
+结果引入了太多包, 还是安装失败.
+grep 了一把 TARGET 目录, 发现还是 suite-script 脚本引用了 initscripts.postinst:
+
+```sh
+	if doing_variant fakechroot; then
+	# fix initscripts postinst (no mounting possible, and wrong if condition)
+	sed -i '/dpkg.*--compare-versions/ s/\<lt\>/lt-nl/' "$TARGET/var/lib/dpkg/info/initscripts.postinst"
+	fi
+```
+
+修改下脚本 "$TARGET/var/lib/dpkg/info/initscripts.postinst" 不存在时不要执行这个 sed.
+
+```sh
+sed -i '/# fix initscripts postinst/ a \'$'\n\t''test -w "$TARGET/var/lib/dpkg/info/initscripts.postinst" && ' debootstrap/suite-script
 ```
