@@ -370,9 +370,6 @@ aptsources=Ubuntu
 omitrequired=true
 #omitpreinst=false
 ignorenativearch=true
-# omit tarball, (1) it layout omit root dir (2) if always delete build dir, 
-# we can manual create tarball easily if we want, and we can custom the system more nice.
-#tarballname=ubu1404.tar.gz
 
 [Ubuntu]
 packages=libc-bin coreutils findutils mawk sed grep dash apt
@@ -380,7 +377,7 @@ packages=libc-bin coreutils findutils mawk sed grep dash apt
 source=http://mirrors.ustc.edu.cn/ubuntu/
 keyring=ubuntu-keyring
 suite=trusty
-#components=main universe
+#components=main restricted universe multiverse
 components=main
 omitdebsrc=true
 ```
@@ -389,6 +386,8 @@ omitdebsrc=true
 其实使用 dpkg 就可以完成初始 configure, 使用 apt 代替 dpkg 有两个好处:
 (1) configure 需要一些初始的空文件夹, apt 解压时会自动创建 `/var/log` 文件夹, dpkg 不会, 需要手动创建.
 (2) 可以直接利用 apt-get 安装其他软件包.
+
+>multistrap 也支持一个 tarballname 配置, 不过这个配置默认会删除 build 文件夹, 也没有自己打包灵活, 所以我们不使用.
 
 ```
 rm -rfv * && multistrap -d . -f ../ubu1404.conf
@@ -535,4 +534,123 @@ grep 了一把 TARGET 目录, 发现还是 suite-script 脚本引用了 initscri
 
 ```sh
 sed -i '/# fix initscripts postinst/ a \'$'\n\t''test -w "$TARGET/var/lib/dpkg/info/initscripts.postinst" && ' debootstrap/suite-script
+```
+
+重试发现还是会报一个错误, dash 没有配置成功, 原因未知:
+
+```
+Selecting previously unselected package dash.
+Preparing to unpack .../dash_0.5.7-4ubuntu1_amd64.deb ...
+dpkg (subprocess): unable to execute new pre-installation script (/var/lib/dpkg/tmp.ci/preinst): No such file or directory
+dpkg: error processing archive /var/cache/apt/archives/dash_0.5.7-4ubuntu1_amd64.deb (--unpack):
+ subprocess new pre-installation script returned error exit status 2
+```
+
+比较了一下 fakechroot 和 minbase, first-stage 安装结果基本是一样的, 除了 `${TARGET}/debootstrap/variant` 被设置为 `fakechroot`.
+
+再看 second-stage, 主要是 `setup_proc()`, `setup_devices()` 处理不一样, 然后额外执行了 `install_fakechroot_tools()`.
+
+```
+	if doing_variant fakechroot; then
+		install_fakechroot_tools
+	fi
+```
+
+`install_fakechroot_tools()` 主要是改写了 `/sbin/ldconfig` 和 `/usr/bin/ldd`, 貌似也没什么必要.
+这么说我们只要把 `setup_proc()` 和 `setup_devices()` 全部置空, variant 不用 fakechroot 也能安装.
+
+```sh
+sed -r '/^setup_(proc|devices)(_fakechroot)? / a \'$'\n\treturn 0\n' debootstrap/functions
+```
+
+另外看了下安装脚本, configure 软件包前会先 fake initctl 等文件, 安装完再恢复.
+我们只作为应用层, 其实可以一直 fake 不用恢复.
+
+```sh
+	echo \
+"#!/bin/sh
+exit 101" > "$TARGET/usr/sbin/policy-rc.d"
+	chmod 755 "$TARGET/usr/sbin/policy-rc.d"
+
+	mv "$TARGET/sbin/start-stop-daemon" "$TARGET/sbin/start-stop-daemon.REAL"
+	echo \
+"#!/bin/sh
+echo
+echo \"Warning: Fake start-stop-daemon called, doing nothing\"" > "$TARGET/sbin/start-stop-daemon"
+	chmod 755 "$TARGET/sbin/start-stop-daemon"
+
+	if [ -x "$TARGET/sbin/initctl" ]; then
+	  mv "$TARGET/sbin/initctl" "$TARGET/sbin/initctl.REAL"
+	  echo \
+"#!/bin/sh
+if [ \"\$1\" = version ]; then exec /sbin/initctl.REAL \"\$@\"; fi
+echo
+echo \"Warning: Fake initctl called, doing nothing\"" > "$TARGET/sbin/initctl"
+	  chmod 755 "$TARGET/sbin/initctl"
+	fi
+
+... ...
+	
+	if [ -x "$TARGET/sbin/initctl.REAL" ]; then
+		mv "$TARGET/sbin/initctl.REAL" "$TARGET/sbin/initctl"
+	fi
+	mv "$TARGET/sbin/start-stop-daemon.REAL" "$TARGET/sbin/start-stop-daemon"
+	rm -f "$TARGET/usr/sbin/policy-rc.d"
+```
+
+我们将上面这两段代码补充完善一下, 抽出两个独立的脚本 `fakeinit.sh`, `unfakeinit.sh`:
+
+```sh
+cat > sbin/fakeinit.sh <<'EOF'
+#!/bin/sh
+
+if ! [ -e "$TARGET/usr/sbin/policy-rc.d.REAL" ]; then
+	test -e "$TARGET/usr/sbin/policy-rc.d" || touch "$TARGET/usr/sbin/policy-rc.d"
+	mv -T "$TARGET/usr/sbin/policy-rc.d" "$TARGET/usr/sbin/policy-rc.d.REAL"
+	echo \
+"#!/bin/sh
+exit 101" > "$TARGET/usr/sbin/policy-rc.d"
+	chmod 755 "$TARGET/usr/sbin/policy-rc.d"
+fi
+
+if ! [ -e "$TARGET/sbin/start-stop-daemon.REAL" ]; then
+	mv "$TARGET/sbin/start-stop-daemon" "$TARGET/sbin/start-stop-daemon.REAL"
+	echo \
+"#!/bin/sh
+echo
+echo \"Warning: Fake start-stop-daemon called, doing nothing\"" > "$TARGET/sbin/start-stop-daemon"
+	chmod 755 "$TARGET/sbin/start-stop-daemon"
+fi
+
+if ! [ -e "$TARGET/sbin/initctl.REAL" ]; then
+	if [ -x "$TARGET/sbin/initctl" ]; then
+	  mv "$TARGET/sbin/initctl" "$TARGET/sbin/initctl.REAL"
+	  echo \
+"#!/bin/sh
+if [ \"\$1\" = version ]; then exec /sbin/initctl.REAL \"\$@\"; fi
+echo
+echo \"Warning: Fake initctl called, doing nothing\"" > "$TARGET/sbin/initctl"
+	  chmod 755 "$TARGET/sbin/initctl"
+	fi
+fi
+EOF
+chmod 755 sbin/fakeinit.sh
+
+cat > sbin/unfakeinit.sh <<'EOF'
+#!/bin/sh
+
+	if [ -x "$TARGET/sbin/initctl.REAL" ]; then
+		mv "$TARGET/sbin/initctl.REAL" "$TARGET/sbin/initctl"
+	fi
+
+if [ -x "$TARGET/sbin/start-stop-daemon.REAL" ]; then
+	mv "$TARGET/sbin/start-stop-daemon.REAL" "$TARGET/sbin/start-stop-daemon"
+fi
+
+if [ -e "$TARGET/usr/sbin/policy-rc.d.REAL" ]; then
+	mv -T "$TARGET/usr/sbin/policy-rc.d.REAL" "$TARGET/usr/sbin/policy-rc.d"
+	test -z "$(cat "$TARGET/usr/sbin/policy-rc.d")" && rm -f "$TARGET/usr/sbin/policy-rc.d"
+fi
+EOF
+chmod 755 sbin/unfakeinit.sh
 ```
