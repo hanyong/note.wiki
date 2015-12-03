@@ -211,6 +211,11 @@ export LIBOVERLAY_SCROLLBAR=0
 EOF
 #>
 
+# 添加 xterm 禁用 alternate-screen
+# http://invisible-island.net/xterm/xterm.faq.html#xterm_tite
+( for x in xterm{,-color,-256color} ; do f=$(mktemp tmp_termXXXX.src) && infocmp -l $x | sed -r -e 's#^'$x'\|#'$x'-noalt|#' -e 's#[rs]mcup=[^,]*, ?##' > $f && test -n "$(cat $f)" && tic $f && rm $f && echo success ; done)
+sudo rsync -avR ~/.terminfo/./x/xterm*-noalt /usr/share/terminfo/
+
 # 基本工具
 sudo apt-get update
 sudo apt-get install -y aptitude
@@ -395,6 +400,10 @@ gsettings set org.gnome.gedit.preferences.editor ensure-trailing-newline false
 gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Profile0/use_custom_default_size true
 gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_columns 132
 gconftool-2 --type int --set /apps/gnome-terminal/profiles/Profile0/default_size_rows 36
+# "标题和命令" tab, 设置 TERM 为 xterm-noalt
+# TERM 默认会传递到 ssh 远程机器, 暂不修改.
+#gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Default/use_custom_command true
+#gconftool-2 --type string --set /apps/gnome-terminal/profiles/Default/custom_command '/usr/bin/env TERM=xterm-noalt /bin/bash'
 # "颜色" tab, 取消 "使用系统主题中的颜色",
 gconftool-2 --type bool --set /apps/gnome-terminal/profiles/Default/use_theme_colors false
 # "内置方案" 选择 "白底黑字"
