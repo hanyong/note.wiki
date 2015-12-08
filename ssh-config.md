@@ -25,7 +25,7 @@ eval "$(keychain --eval id_dsa)"
 另外 ubuntu 默认会对 `.ssh/known_hosts` 中的主机名做 hash, 导致 ssh 自动补全主机名不可用, 
 可设置 `HashKnownHosts` 禁止 hash 主机名.
 
-```sshconfig
+```sh
 Host *
 	ServerAliveInterval 58
 	HashKnownHosts no
@@ -36,7 +36,7 @@ Host *
 一些不支持自动登录的 host, 如公司跳板机基于安全考虑实时动态变更 passcode,
 每次重复登录认证很麻烦, 可添加如下配置自动复用已存在的 ssh 连接, 避免重复登录认证.
 
-```sshconfig
+```sh
 Host login1.*
 	ControlMaster auto
 	ControlPath ~/.ssh/master-%r@%h:%p
