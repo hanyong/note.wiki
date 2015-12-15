@@ -14,6 +14,7 @@
 * [ubuntu 服务器网络配置](2015-03-29-ubuntu-server-network-config)
 * [ubuntu 服务器安装桌面环境](2015-03-30-ubuntu-server-install-desktop)
 * [shell 下 PATH 和其他环境变量说明](2015-12-01-shell-path-env)
+* 2015-12-15 [windows 下安装 grub2 详细信息](win-grub2-detail)
 
 ## 系统与应用开发
 
