@@ -13,6 +13,8 @@ ubuntu 12.04
         └── vmlinuz.efi
 ```
 
+从 http://mirrors.ubuntu.com/ 可找到 ubuntu 全球各地网站镜像列表, 如 [CN.txt](http://mirrors.ubuntu.com/CN.txt). 
+
 ubuntu 下可使用如下命令完成操作:
 
 ```sh
