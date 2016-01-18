@@ -215,12 +215,28 @@ EOF
 
 # 添加 xterm 禁用 alternate-screen
 # http://invisible-island.net/xterm/xterm.faq.html#xterm_tite
-( for x in xterm{,-color,-256color} ; do f=$(mktemp tmp_termXXXX.src) && infocmp -l $x | sed -r -e 's#^'$x'\|#'$x'-noalt|#' -e 's#[rs]mcup=[^,]*, ?##' > $f && test -n "$(cat $f)" && tic $f && rm $f && echo success ; done)
-sudo rsync -avR ~/.terminfo/./x/xterm*-noalt /usr/share/terminfo/
+#( for x in xterm{,-color,-256color} ; do f=$(mktemp tmp_termXXXX.src) && infocmp -l $x | sed -r -e 's#^'$x'\|#'$x'-noalt|#' -e 's#[rs]mcup=[^,]*, ?##' > $f && test -n "$(cat $f)" && tic $f && rm $f && echo success ; done)
+#sudo rsync -avR ~/.terminfo/./x/xterm*-noalt /usr/share/terminfo/
 
 # 基本工具
 sudo apt-get update
 sudo apt-get install -y aptitude
+# tmux
+sudo aptitude install -y tmux
+sudo tee /etc/tmux.conf <<'EOF'
+set -g history-limit 5000
+set -g default-terminal 'xterm'
+set -g xterm-keys on
+set -g alternate-screen off
+#set -ga terminal-overrides ',xterm*:smcup=:rmcup='
+
+set -g prefix C-a
+unbind-key C-b
+bind-key C-a send-prefix
+set -g mode-keys vi
+set -g status-keys vi
+EOF
+#>
 # 配置编辑工具
 sudo aptitude install -y dconf-tools gconf-editor
 # 命令行安装本地 ".deb" 文件
