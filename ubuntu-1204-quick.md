@@ -227,8 +227,8 @@ sudo tee /etc/tmux.conf <<'EOF'
 set -g history-limit 5000
 set -g default-terminal 'xterm'
 set -g xterm-keys on
-set -g alternate-screen off
-#set -ga terminal-overrides ',xterm*:smcup=:rmcup='
+#set -g alternate-screen off
+set -ga terminal-overrides ',xterm*:smcup=:rmcup='
 
 set -g prefix C-a
 unbind-key C-b
