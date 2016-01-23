@@ -208,6 +208,19 @@ d-i partman/confirm_nooverwrite boolean true
 # falling back to UUIDs.
 #d-i partman/mount_style select uuid
 
+# --- case1: 整个磁盘使用 LVM 分区
+#d-i partman-auto/disk string /dev/sda
+#d-i partman-auto/method string lvm
+# max 10GB 50%
+#d-i partman-auto-lvm/guided_size string 10GB
+#d-i partman/choose_partition select finish
+
+# --- case2: 缩小分区使用空闲空间
+#partman-auto	partman-auto/init_automatically_partition	select	resize_use_free
+#partman-partitioning	partman-partitioning/confirm_resize	boolean	true
+#partman-partitioning	partman-partitioning/new_size	string	50%
+
+
 ## B.4.7. Base system installation
 
 # Configure APT to not install recommended packages by default. Use of this
@@ -387,3 +400,13 @@ d-i finish-install/reboot_in_progress note
 #d-i debian-installer/exit/halt boolean true
 # This will power off the machine instead of just halting it.
 #d-i debian-installer/exit/poweroff boolean true
+
+## B.4.14. Preseeding other packages
+
+# Depending on what software you choose to install, or if things go wrong
+# during the installation process, it's possible that other questions may
+# be asked. You can preseed those too, of course. To get a list of every
+# possible question that could be asked during an install, do an
+# installation, and then run these commands:
+#   debconf-get-selections --installer > file
+#   debconf-get-selections >> file
