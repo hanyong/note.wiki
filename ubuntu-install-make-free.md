@@ -340,3 +340,6 @@ partman-auto	partman-auto/init_automatically_partition	select	resize_use_free
 partman-partitioning	partman-partitioning/confirm_resize	boolean	true
 partman-partitioning	partman-partitioning/new_size	string	50%
 ```
+
+但是, 安装 14.04.3 时发现, 如果设置了 "partman-partitioning/confirm_resize=true",
+安装程序就会卡死, 好像进入了死循环, 可能是安装程序的一个 bug ?

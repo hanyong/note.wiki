@@ -217,6 +217,7 @@ d-i partman/confirm_nooverwrite boolean true
 
 # --- case2: 缩小分区使用空闲空间
 #partman-auto	partman-auto/init_automatically_partition	select	resize_use_free
+# --- 设置 partman-partitioning/confirm_resize 好像导致安装程序卡死, 有 bug ? 请勿使用.
 #partman-partitioning	partman-partitioning/confirm_resize	boolean	true
 #partman-partitioning	partman-partitioning/new_size	string	50%
 
