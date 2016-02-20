@@ -1,9 +1,36 @@
 ubuntu 搭建 OpenVPN 服务器
 ===
 
+VPN 在服务器和每个客户端创建一个虚拟网卡,
+服务端维护一个虚拟网桥.
+登录 VPN 的过程, 就是将客户端的虚拟网卡插入服务器上的网桥, 并按需配置路由规则和 DNS 解析.
+
+我们知道, 网桥有两种用法: 
+(1) 创建一个新的私有子网 (所有网卡只连接到网桥), 
+(2) 将网桥上的所有网卡加入已有网络 (其中一个网卡同时连接到已有网络, 通常是物理网卡直接连接到物理交换机).
+
 ## 服务器设置
 
-首先按照 [OpenVPN 指南][] 进行设置.
+使用 ubuntu 14.04, 首先按照 [OpenVPN 指南][] 进行设置.
+
+需要注意文档说明有个 bug, 参考 [bug说明](https://bugs.launchpad.net/serverguide/+bug/1504676),
+`vars` 文件添加一行 `export KEY_ALTNAMES="something"` 可以解决这个问题.
+
+openvpn 的配置文件基本就是命令行参数的集合, 参考注释说明和 `man openvpn` 很容易学习和理解.
+
+openvpn 默认的网络拓扑模型 (topology) 为 "net30", 这是一种兼容 Windows 客户端的 "p2p" 模型,
+并且默认 client 只能看见服务器 (未设置 client-to-client), 看不见其他客户端.
+建议修改为 "subnet", 更符合网桥的常用模式, client 间自然可见, 容易理解, 也符合我们的使用场景.
+
+"server", "server-bridge" 两个选项对应网桥的两种用法,
+默认配置文件启用 "server" 模式, 符合我们优雅上网的需求.
+"server-bridge" 模式则适用于将客户端加入服务器所在私有子网.
+
+"push" 选项可以将一些选项推送给客户端, 如路由规则, DNS 服务器, 默认网关等.
+
+openvpn 命令即可做服务端也可做客户端, 使用不同的配置文件控制不同的选项即可.
+使用 `sudo service openvpn start` 启动时, 自动根据 `/etc/openvpn/` 下的配置文件启动服务器和/或客户端.
+ubuntu 15.10 systemd 将客户端和服务器启动拆分开了, 客户端使用 `sudo service openvpn@xxx start` 启动.
 
 执行 `sudo service openvpn start` 启动服务时出现如下错误:
 
@@ -186,8 +213,7 @@ iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o venet0 -j SNAT --to 199.195.250
 	碰到某 vps 不支持 iptable_nat, 似乎要找 vps 供应商才能解决.
 其他信息参考: [VPN via the TUN/TAP device][].
 
-[OpenVPN 指南]: https://help.ubuntu.com/12.04/serverguide/openvpn.html
+[OpenVPN 指南]: https://help.ubuntu.com/14.04/serverguide/openvpn.html
 [VPN via the TUN/TAP device]: http://wiki.openvz.org/VPN_via_the_TUN/TAP_device
 [how-to-set-up-a-vpn-in-a-vps]: http://freenuts.com/how-to-set-up-a-vpn-in-a-vps/
 [how-to-set-up-openvpn-in-a-vps]: http://freenuts.com/how-to-set-up-openvpn-in-a-vps/
-
