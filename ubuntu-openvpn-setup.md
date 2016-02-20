@@ -135,10 +135,10 @@ Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface
 这个路由表与 GUI 设置只走 vpn 时有一些差异.
 另外 GUI 只走 vpn 时 dns 也无法解析, 命令行时可以解析 dns 的.
 
-## 使用 vpn 翻墙
+## 使用 vpn 上网
 
 默认情况下 vpn 只是用来访问私有子网.
-要使用 vpn 翻墙, 参考 [how-to-set-up-openvpn-in-a-vps][].
+要使用 vpn 上网, 参考 [how-to-set-up-openvpn-in-a-vps][].
 使用 pptpd 参考 [how-to-set-up-a-vpn-in-a-vps][].
 
 0. 首先设置客户端所有网络走 vpn. 
@@ -181,7 +181,7 @@ hanyong@hk:~$ cat /proc/sys/net/ipv4/ip_forward
 iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o venet0 -j SNAT --to 199.195.250.158
 	```
 
-	这时, 客户端就可以通过 vpn 访问外网, 实现翻墙了, 即 vpn + nat.
+	这时, 客户端就可以通过 vpn 访问外网, 实现上网了, 即 vpn + nat.
 
 	碰到某 vps 不支持 iptable_nat, 似乎要找 vps 供应商才能解决.
 其他信息参考: [VPN via the TUN/TAP device][].
