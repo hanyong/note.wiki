@@ -106,12 +106,6 @@ d-i mirror/http/proxy string
 # Components to use for loading installer components (optional).
 #d-i mirror/udeb/components multiselect main, restricted
 
-# 要使用的服务：
-# Choices: 安全更新 (来自 ), 发布版本的更新(updates)：
-#apt-setup-udeb  apt-setup/services-select       multiselect     security
-# for internal use; can be preseeded
-#apt-setup-udeb  apt-setup/security_host string  cn.archive.ubuntu.com
-
 ## B.4.5. Clock and time zone setup
 
 # Controls whether or not the hardware clock is set to UTC.
@@ -153,7 +147,7 @@ d-i partman-lvm/device_remove_lvm boolean true
 # The same applies to pre-existing software RAID array:
 d-i partman-md/device_remove_md boolean true
 # Name of the volume group for the new system:
-partman-auto-lvm	partman-auto-lvm/new_vg_name	string	vg
+d-i partman-auto-lvm/new_vg_name	string	vg
 # And the same goes for the confirmation to write the lvm partitions.
 d-i partman-lvm/confirm boolean true
 
