@@ -151,6 +151,8 @@ d-i partman-md/device_remove_md boolean true
 d-i partman-auto-lvm/new_vg_name	string	vg
 # And the same goes for the confirmation to write the lvm partitions.
 d-i partman-lvm/confirm boolean true
+# 没有 swap 分区, 是否返回修改分区?
+d-i partman-basicfilesystems/no_swap boolean false
 
 # For LVM partitioning, you can select how much of the volume group to use
 # for logical volumes.
@@ -162,7 +164,7 @@ d-i partman-lvm/confirm boolean true
 # - atomic: all files in one partition
 # - home:   separate /home partition
 # - multi:  separate /home, /usr, /var, and /tmp partitions
-d-i partman-auto/choose_recipe select home
+#d-i partman-auto/choose_recipe select home
 
 # Or provide a recipe of your own...
 # If you have a way to get a recipe file into the d-i environment, you can
@@ -188,6 +190,29 @@ d-i partman-auto/choose_recipe select home
 #              64 512 300% linux-swap                          \
 #                      method{ swap } format{ }                \
 #              .
+
+# For detailed information see the files partman-auto-recipe.txt and partman-auto-raid-recipe.txt 
+# included in the debian-installer package.
+
+# ---- case1: min disk for vm, atomic, no swap
+d-i partman-auto/expert_recipe string                         \
+      custom-min ::                                           \
+              50 1 50 ext3                                    \
+                      $defaultignore{ } $primary{ }           \
+                      method{ format } format{ }              \
+                      use_filesystem{ } filesystem{ ext3 }    \
+                      mountpoint{ /boot }                     \
+              .                                               \
+              1024 1 -1 $default_filesystem                   \
+                      $defaultignore{ } $primary{ }           \
+                      method{ lvm }                           \
+              .                                               \
+              1024 10000 -1 $default_filesystem               \
+                      $lvmok{ } lv_name{ root }               \
+                      method{ format } format{ }              \
+                      use_filesystem{ } $default_filesystem{ }\
+                      mountpoint{ / }                         \
+              .                                               \
 
 # If you just want to change the default filesystem from ext3 to something
 # else, you can do that without providing a full recipe.
