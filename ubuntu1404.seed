@@ -217,6 +217,35 @@ d-i partman-auto/expert_recipe string                         \
                       mountpoint{ / }                         \
               .                                               \
 
+# ---- case2: root, home, 100% swap
+d-i partman-auto/expert_recipe string                         \
+      custom-home ::                                          \
+              256 1 256 ext3                                  \
+                      $defaultignore{ } $primary{ }           \
+                      method{ format } format{ }              \
+                      use_filesystem{ } filesystem{ ext3 }    \
+                      mountpoint{ /boot }                     \
+              .                                               \
+              1024 1 -1 $default_filesystem                   \
+                      $defaultignore{ } $primary{ }           \
+                      method{ lvm }                           \
+              .                                               \
+              1024 10 10240 $default_filesystem               \
+                      $lvmok{ } lv_name{ root }               \
+                      method{ format } format{ }              \
+                      use_filesystem{ } $default_filesystem{ }\
+                      mountpoint{ / }                         \
+              .                                               \
+              100 100 -1 $default_filesystem                  \
+                      $lvmok{ } lv_name{ home }               \
+                      method{ format } format{ }              \
+                      use_filesystem{ } $default_filesystem{ }\
+                      mountpoint{ /home }                     \
+              .                                               \
+              100% 10 100% linux-swap                         \
+                      method{ swap } format{ }                \
+              .
+
 # If you just want to change the default filesystem from ext3 to something
 # else, you can do that without providing a full recipe.
 #d-i partman/default_filesystem string ext4
