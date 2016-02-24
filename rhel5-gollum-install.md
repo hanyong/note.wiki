@@ -11,12 +11,21 @@ gollum 是个很棒的 wiki (文档服务器), 支持 github markdown.
 ```sh
 sudo yum install -b current ruby
 sudo gem sources --remove https://rubygems.org/
-sudo gem sources -a http://ruby.taobao.org/
+sudo gem sources -a https://ruby.taobao.org/
 
 wget http://download.icu-project.org/files/icu4c/52.1/icu4c-52_1-RHEL6-x64.tgz
 tar xf icu4c-52_1-RHEL6-x64.tgz
 sudo rsync -av --itemize-changes usr/local/ /usr/
 
+sudo gem install --no-rdoc --no-ri gollum
+```
+
+ubuntu 14.04 快速安装:
+
+```sh
+sudo aptitude install ruby1.9.3 zlib1g-dev libicu52 libicu-dev build-essential
+sudo gem sources --remove "$(gem sources -l | grep '^http')"
+sudo gem sources -a https://ruby.taobao.org/
 sudo gem install --no-rdoc --no-ri gollum
 ```
 
@@ -87,10 +96,10 @@ Type "help", "copyright", "credits" or "license" for more information.
 >>> 
 ```
 
-从源码安装 ruby (ruby 源码可以从[淘宝镜像](http://ruby.taobao.org/)下载):
+从源码安装 ruby (ruby 源码可以从[淘宝镜像](https://ruby.taobao.org/)下载):
 
 ```sh
-wget http://ruby.taobao.org/mirrors/ruby/ruby-2.0.0-p353.tar.gz
+wget https://ruby.taobao.org/mirrors/ruby/ruby-2.0.0-p353.tar.gz
 cd ruby-2.0.0-p353
 ./configure --prefix ~/local/
 make
@@ -123,12 +132,12 @@ irb(main):001:0>
 https://rubygems.org/
 [admin@v125205215 ruby-2.0.0-p353]$ gem sources --remove https://rubygems.org/
 https://rubygems.org/ removed from sources
-[admin@v125205215 ruby-2.0.0-p353]$ gem sources -a http://ruby.taobao.org/
-http://ruby.taobao.org/ added to sources
+[admin@v125205215 ruby-2.0.0-p353]$ gem sources -a https://ruby.taobao.org/
+https://ruby.taobao.org/ added to sources
 [admin@v125205215 ruby-2.0.0-p353]$ gem sources -l
 *** CURRENT SOURCES ***
 
-http://ruby.taobao.org/
+https://ruby.taobao.org/
 ```
 
 gollum 安装说明如下:
@@ -337,11 +346,11 @@ export LD_LIBRARY_PATH="$HOME/.linuxbrew/lib:$LD_LIBRARY_PATH"
 ## fix old gcc not support "-msse4", see [[2013-12-21-linuxbrew-gcc-error]]
 sed -r -i 's#^(\s*DEFAULT_FLAGS\b.*?)-msse4(.*)$#\1\2#' ~/.linuxbrew/Library/Homebrew/extend/ENV/std.rb
 ## use taobao ruby mirror
-sed -i "s#url '"'http://cache.ruby-lang.org/pub/ruby/.*.tar.bz2'\''#url '\''http://ruby.taobao.org/mirrors/ruby/ruby-2.0.0-p353.tar.bz2'\''#' ~/.linuxbrew/Library/Formula/ruby.rb
+sed -i "s#url '"'http://cache.ruby-lang.org/pub/ruby/.*.tar.bz2'\''#url '\''https://ruby.taobao.org/mirrors/ruby/ruby-2.0.0-p353.tar.bz2'\''#' ~/.linuxbrew/Library/Formula/ruby.rb
 
 brew install ruby
 gem sources --remove https://rubygems.org/
-gem sources -a http://ruby.taobao.org/
+gem sources -a https://ruby.taobao.org/
 
 ## install python failed, can skip?
 #brew install python
