@@ -80,6 +80,8 @@ d-i keyboard-configuration/layoutcode string us
 #d-i anna/choose_modules string network-console
 #d-i network-console/password password r00tme
 #d-i network-console/password-again password r00tme
+d-i network-console/password password abc123
+d-i network-console/password-again password abc123
 # Use this instead if you prefer to use key-based authentication
 #d-i network-console/authorized_keys_url http://host/authorized_keys
 
@@ -198,53 +200,54 @@ d-i partman-basicfilesystems/no_swap boolean false
 # included in the debian-installer package.
 
 # ---- case1: min disk for vm, atomic, no swap
-d-i partman-auto/expert_recipe string                         \
-      custom-min ::                                           \
-              50 1 50 ext3                                    \
-                      $defaultignore{ } $primary{ }           \
-                      method{ format } format{ }              \
-                      use_filesystem{ } filesystem{ ext3 }    \
-                      mountpoint{ /boot }                     \
-              .                                               \
-              1024 1 -1 $default_filesystem                   \
-                      $defaultignore{ } $primary{ }           \
-                      method{ lvm }                           \
-              .                                               \
-              1024 10000 -1 $default_filesystem               \
-                      $lvmok{ } lv_name{ root }               \
-                      method{ format } format{ }              \
-                      use_filesystem{ } $default_filesystem{ }\
-                      mountpoint{ / }                         \
-              .                                               \
+#d-i partman-auto/expert_recipe string                         \
+#      custom-min ::                                           \
+#              50 100 256 ext3                                 \
+#                      $defaultignore{ } $primary{ }           \
+#                      method{ format } format{ }              \
+#                      use_filesystem{ } filesystem{ ext3 }    \
+#                      mountpoint{ /boot }                     \
+#              .                                               \
+#              1024 10240 -1 $default_filesystem               \
+#                      $defaultignore{ } $primary{ }           \
+#                      method{ lvm }                           \
+#              .                                               \
+#              1024 2048 -1 $default_filesystem                \
+#                      $lvmok{ } lv_name{ root }               \
+#                      method{ format } format{ }              \
+#                      use_filesystem{ } $default_filesystem{ }\
+#                      mountpoint{ / }                         \
+#              .                                               \
 
 # ---- case2: root, home, 100% swap
 d-i partman-auto/expert_recipe string                         \
       custom-home ::                                          \
-              256 1 256 ext3                                  \
+              50 1024 256 ext3                                \
                       $defaultignore{ } $primary{ }           \
                       method{ format } format{ }              \
                       use_filesystem{ } filesystem{ ext3 }    \
                       mountpoint{ /boot }                     \
               .                                               \
-              1024 1 -1 $default_filesystem                   \
+              1024 10240 -1 $default_filesystem               \
                       $defaultignore{ } $primary{ }           \
                       method{ lvm }                           \
               .                                               \
-              1024 10 10240 $default_filesystem               \
+              2048 5120 10240 $default_filesystem             \
                       $lvmok{ } lv_name{ root }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
                       mountpoint{ / }                         \
               .                                               \
-              100 100 -1 $default_filesystem                  \
+              5120 10240 -1 $default_filesystem               \
                       $lvmok{ } lv_name{ home }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
                       mountpoint{ /home }                     \
               .                                               \
-              100% 10 100% linux-swap                         \
+              100% 200% 100% linux-swap                       \
+                      $lvmok{ } lv_name { swap }              \
                       method{ swap } format{ }                \
-              .
+              .                                               \
 
 # If you just want to change the default filesystem from ext3 to something
 # else, you can do that without providing a full recipe.
@@ -272,7 +275,7 @@ d-i partman/confirm_nooverwrite boolean true
 # --- case1: 整个磁盘使用 LVM 分区
 #d-i partman-auto/disk string /dev/sda
 #d-i partman-auto/method string lvm
-# max 10GB 50%
+# lvm 预分配空间: max 10GB 50%
 #d-i partman-auto-lvm/guided_size string 10GB
 #d-i partman/choose_partition select finish
 
