@@ -18,7 +18,7 @@ initscripts 安装配置会使用到.
 apt 软件包管理.
 debootstrap 安装包分为 required 和 base, 最小安装的 base 默认为 apt 一个包, required 不要包含 apt.
 
-multistrap 安装最小基本包 (脚本没有额外设置, 少几个包):
+multistrap 安装最小基本包 (脚本没有额外设置, 少 perl-base debconf initscripts, apt 调到前面):
 
 ```
 libc-bin dash coreutils findutils mawk sed grep apt base-passwd base-files
