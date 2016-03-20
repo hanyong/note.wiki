@@ -88,20 +88,20 @@ d-i network-console/password-again password abc123
 ## B.4.4. Mirror settings
 
 # If you select ftp, the mirror/country string does not need to be set.
-#d-i mirror/protocol string http
-#d-i mirror/country string manual
-#d-i mirror/http/hostname string mirrors.ustc.edu.cn
-#d-i mirror/http/directory string /ubuntu
+d-i mirror/protocol string http
+d-i mirror/country string manual
+d-i mirror/http/hostname string mirrors.ustc.edu.cn
+d-i mirror/http/directory string /ubuntu
+d-i apt-setup/security_host string mirrors.ustc.edu.cn
 
 # Alternatively: by default, the installer uses CC.archive.ubuntu.com where
 # CC is the ISO-3166-2 code for the selected country. You can preseed this
 # so that it does so without asking.
-d-i mirror/country string CN
-d-i mirror/http/mirror select cn.archive.ubuntu.com
+#d-i mirror/country string CN
+#d-i mirror/http/mirror select cn.archive.ubuntu.com
+#d-i apt-setup/security_host string cn.archive.ubuntu.com
 
 d-i mirror/http/proxy string
-#d-i apt-setup/security_host string mirrors.ustc.edu.cn
-d-i apt-setup/security_host string cn.archive.ubuntu.com
 #d-i apt-setup/security_path string /ubuntu
 
 # Suite to install.
@@ -202,7 +202,7 @@ d-i partman-basicfilesystems/no_swap boolean false
 # ---- case1: min disk for vm, atomic, no swap
 #d-i partman-auto/expert_recipe string                         \
 #      custom-min ::                                           \
-#              50 100 256 ext3                                 \
+#              50 100 100 ext3                                 \
 #                      $defaultignore{ } $primary{ }           \
 #                      method{ format } format{ }              \
 #                      use_filesystem{ } filesystem{ ext3 }    \
@@ -298,7 +298,7 @@ d-i partman/confirm_nooverwrite boolean true
 # linux-generic linux-image-4.2.0-19-generic linux-image-3.13.0-24-generic
 #d-i base-installer/kernel/image string linux-image-3.13.0-24-generic
 #d-i base-installer/kernel/image string linux-image-4.2.0-19-generic
-d-i base-installer/kernel/image string linux-image-4.2.0-27-generic
+d-i base-installer/kernel/image string linux-signed-image-4.4.0-13-generic
 
 ## B.4.8. Account setup
 
