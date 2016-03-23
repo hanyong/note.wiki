@@ -210,40 +210,27 @@ d-i partman-basicfilesystems/no_swap boolean false
 # For detailed information see the files partman-auto-recipe.txt and partman-auto-raid-recipe.txt 
 # included in the debian-installer package.
 
-# ---- case1: min disk for vm, atomic, no swap
-#d-i partman-auto/expert_recipe string                         \
-#      custom-min ::                                           \
-#              50 100 100 ext3                                 \
-#                      $defaultignore{ } $primary{ }           \
-#                      method{ format } format{ }              \
-#                      use_filesystem{ } filesystem{ ext3 }    \
-#                      mountpoint{ /boot }                     \
-#              .                                               \
-#              1024 10240 -1 $default_filesystem               \
-#                      $defaultignore{ } $primary{ }           \
-#                      method{ lvm }                           \
-#              .                                               \
-#              1024 2048 -1 $default_filesystem                \
-#                      $lvmok{ } lv_name{ root }               \
-#                      method{ format } format{ }              \
-#                      use_filesystem{ } $default_filesystem{ }\
-#                      mountpoint{ / }                         \
-#              .                                               \
-
-# ---- case2: root, home, 100% swap
+# ---- case1: root, home, 100% swap, 
+# change or comment swap as need.
 d-i partman-auto/expert_recipe string                         \
       custom-home ::                                          \
+              100 100 100 ext3                                \
+                      $defaultignore{ } $primary{ }           \
+                      method{ format } format{ }              \
+                      use_filesystem{ } filesystem{ ext3 }    \
+                      mountpoint{ /boot }                     \
+              .                                               \
               1024 10240 -1 $default_filesystem               \
                       $defaultignore{ } $primary{ }           \
                       method{ lvm }                           \
               .                                               \
-              1024 1024 1536 $default_filesystem             \
+              1024 1024 1536 $default_filesystem              \
                       $lvmok{ } lv_name{ root }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
                       mountpoint{ / }                         \
               .                                               \
-              50 50 100 $default_filesystem               \
+              50 50 100 $default_filesystem                   \
                       $lvmok{ } lv_name{ home }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
