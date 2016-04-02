@@ -21,4 +21,5 @@
 * [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss) 2015-11-14
 
 ## 学习笔记
+* 2016-04-02 [使用 openvswitch 设置 vlan](2016-04-02-openvswitch-vlan)
 * 2015-12-09 [TERM alternate screen](term-alternate-screen)
