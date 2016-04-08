@@ -224,13 +224,13 @@ d-i partman-auto/expert_recipe string                         \
                       $defaultignore{ } $primary{ }           \
                       method{ lvm }                           \
               .                                               \
-              1024 1024 1536 $default_filesystem              \
+              1536 1536 1536 $default_filesystem              \
                       $lvmok{ } lv_name{ root }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
                       mountpoint{ / }                         \
               .                                               \
-              50 50 100 $default_filesystem                   \
+              1024 1024 1024 $default_filesystem              \
                       $lvmok{ } lv_name{ home }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
@@ -289,7 +289,7 @@ d-i partman/confirm_nooverwrite boolean true
 # kernel is to be installed.
 # linux-generic linux-image-4.2.0-19-generic linux-image-3.13.0-24-generic
 #d-i base-installer/kernel/image string linux-image-3.13.0-24-generic
-d-i base-installer/kernel/image string linux-image-4.2.0-27-generic
+#d-i base-installer/kernel/image string linux-image-4.2.0-27-generic
 #d-i base-installer/kernel/image string linux-signed-image-4.4.0-13-generic
 
 ## B.4.8. Account setup
