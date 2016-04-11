@@ -236,10 +236,10 @@ d-i partman-auto/expert_recipe string                         \
                       use_filesystem{ } $default_filesystem{ }\
                       mountpoint{ /home }                     \
               .                                               \
-              100% 200% 100% linux-swap                       \
-                      $lvmok{ } lv_name { swap }              \
-                      method{ swap } format{ }                \
-              .                                               \
+#              100% 200% 100% linux-swap                       \
+#                      $lvmok{ } lv_name { swap }              \
+#                      method{ swap } format{ }                \
+#              .                                               \
 
 # If you just want to change the default filesystem from ext3 to something
 # else, you can do that without providing a full recipe.
@@ -330,6 +330,14 @@ d-i user-setup/encrypt-home boolean false
 
 # The following command can be used to generate an MD5 hash for a password:
 # $ printf "r00tme" | mkpasswd -s -m md5
+
+# ---- case 1: 默认用户设置密码 "a"
+#      passwd/user-fullname=hanyong
+#      passwd/username=hanyong
+#      passwd/user-password-crypted=$1$12345678$3Uz6TyHSiGZR0yDMOX3jO0
+d-i passwd/user-fullname string hanyong
+d-i passwd/username string hanyong
+d-i passwd/user-password-crypted password $1$12345678$3Uz6TyHSiGZR0yDMOX3jO0
 
 ## B.4.9. Apt setup
 
