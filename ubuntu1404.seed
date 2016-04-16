@@ -384,8 +384,8 @@ d-i apt-setup/services-select multiselect
 
 # Individual additional packages to install
 #d-i pkgsel/include string openssh-server build-essential
-d-i pkgsel/include string openssh-server vim curl avahi-daemon debconf-utils tmux
-#d-i pkgsel/include string openssh-server vim curl
+#d-i pkgsel/include string openssh-server vim curl avahi-daemon debconf-utils tmux
+d-i pkgsel/include string openssh-server vim curl debconf-utils tmux
 # Whether to upgrade packages after debootstrap.
 # Allowed values: none, safe-upgrade, full-upgrade
 d-i pkgsel/upgrade select none
