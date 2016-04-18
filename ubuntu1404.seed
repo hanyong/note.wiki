@@ -214,11 +214,11 @@ d-i partman-basicfilesystems/no_swap boolean false
 # change or comment swap as need.
 d-i partman-auto/expert_recipe string                         \
       custom-home ::                                          \
-              100 100 100 ext3                                \
-                      $defaultignore{ } $primary{ }           \
+              100 100 100 vfat                                \
+                      $defaultignore{ } $primary{ } $bootable{ } \
                       method{ format } format{ }              \
-                      use_filesystem{ } filesystem{ ext3 }    \
-                      mountpoint{ /boot }                     \
+                      use_filesystem{ } filesystem{ vfat }    \
+                      mountpoint{ /boot/efi }                 \
               .                                               \
               1024 10240 -1 $default_filesystem               \
                       $defaultignore{ } $primary{ }           \
@@ -230,7 +230,7 @@ d-i partman-auto/expert_recipe string                         \
                       use_filesystem{ } $default_filesystem{ }\
                       mountpoint{ / }                         \
               .                                               \
-              1024 1024 1024 $default_filesystem              \
+              512 1024 1024  $default_filesystem              \
                       $lvmok{ } lv_name{ home }               \
                       method{ format } format{ }              \
                       use_filesystem{ } $default_filesystem{ }\
@@ -381,8 +381,8 @@ d-i apt-setup/services-select multiselect
 # dns-server lamp-server
 # --- 貌似在 vmlinuz 参数设置无效, 只能在 preseed 文件设置
 #tasksel tasksel/first multiselect ubuntu-desktop
-tasksel tasksel/first multiselect standard, ubuntu-mate-desktop
-#tasksel tasksel/first multiselect 
+#tasksel tasksel/first multiselect standard, ubuntu-mate-desktop
+tasksel tasksel/first multiselect standard
 
 # Individual additional packages to install
 #d-i pkgsel/include string openssh-server build-essential
