@@ -211,14 +211,15 @@ d-i partman-basicfilesystems/no_swap boolean false
 # included in the debian-installer package.
 
 # ---- case1: root, home, 100% swap, 
+# keep "/boot" for auto install.
 # change or comment swap as need.
 d-i partman-auto/expert_recipe string                         \
       custom-home ::                                          \
-              100 100 100 vfat                                \
+              100 100 100 ext3                                \
                       $defaultignore{ } $primary{ } $bootable{ } \
                       method{ format } format{ }              \
-                      use_filesystem{ } filesystem{ vfat }    \
-                      mountpoint{ /boot/efi }                 \
+                      use_filesystem{ } filesystem{ ext3 }    \
+                      mountpoint{ /boot }                     \
               .                                               \
               1024 10240 -1 $default_filesystem               \
                       $defaultignore{ } $primary{ }           \
