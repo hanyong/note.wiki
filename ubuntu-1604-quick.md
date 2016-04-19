@@ -47,8 +47,8 @@ sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
 NAME_REGEX="^[a-z][-a-z0-9_.]*$"
 ' /etc/adduser.conf
 
-sudo cp /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc{,-bak}
-sudo cp /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css{,-bak}
+sudo mv /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc{,-bak}
+sudo mv /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css{,-bak}
 
 * zuo shang jiao cai dan, da kai "System" -> "Preferences" -> "Personal" -> "Language Support", 
 "Language", dian ji "Install/Remove Languages...", 
