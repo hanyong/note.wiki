@@ -20,13 +20,12 @@ ubuntu-16.04-server-amd64.iso          20-Apr-2016 23:00  655M  Server install i
 
 不仅如此, 如果你使用的是 xubuntu, ubuntu-mate 等小众发行版,
 只有 USTC 独家提供 ubuntu-cdimage 镜像: http://mirrors.ustc.edu.cn/ubuntu-cdimage/ ,
-包含 `ubuntu-core`, `ubuntu-gnome`, `ubuntu-mate`, `ubuntukylin`, `xubuntu` 等镜像下载,
+包含 `ubuntu-core`, `ubuntu-mate`, `xubuntu` 等镜像下载,
 **USTC 镜像覆盖范围最全面!**
 
 USTC 可能是国内资源最丰富的开源镜像, 包括但不仅限于:
 
-* ubuntu, fedora, centos 等 linux 发行版软件仓库
-* ubuntu-releases: ubuntu 主发行版镜像下载
+* ubuntu, fedora, centos 等 linux 主流发行版镜像及软件仓库
 * ubuntu-cdimage: ubuntu 所有发行版及适用于容器的 ubuntu-core 镜像下载 (**USTC 独家提供**)
 * apt.dockerproject.org: docker-engine 软件仓库
 * pypi 镜像
