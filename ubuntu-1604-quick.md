@@ -28,7 +28,7 @@ tasksel tasksel/first multiselect standard, ubuntu-mate-desktop
 d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 ``
 
-其他配置
+## 全局配置
 
 ```
 # vim 配置
@@ -40,58 +40,55 @@ set backupdir=/tmp,.
 EOF
 #>
 
-sed -re '/^\s*set\s+backup/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
-
 # adduser 用户名允许使用 "."
 sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
 NAME_REGEX="^[a-z][-a-z0-9_.]*$"
 ' /etc/adduser.conf
 
+sudo mv /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc{,-bak}
+sudo touch /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc
+sudo mv /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css{,-bak}
+sudo touch /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css
+
 sudo update-locale --reset LANG=en_US.UTF-8
 sudo locale-gen zh_CN.UTF-8 zh_CN.GBK
-
-sudo mv /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc{,-bak}
-sudo mv /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css{,-bak}
-
-* zuo shang jiao cai dan, da kai "System" -> "Preferences" -> "Personal" -> "Language Support", 
-"Language", dian ji "Install/Remove Languages...", 
-shuru "chinese" zhaodao bing xuan zhong "Chinese(simplified)", dian ji "Apply".
-
-sudo aptitude install -y shutter
-sudo aptitude install -y git gitk
-sudo aptitude install -y gconf-editor
+sudo aptitude install -y language-pack{,-gnome}-zh-hans ibus-sunpinyin
 sudo aptitude install -y flashplugin-installer
-sudo aptitude install -y ibus-sunpinyin ibus-pinyin
-sudo aptitude install -y gnome-terminal gedit
+sudo aptitude install -y git gitk
+#sudo aptitude install -y gconf-editor
+sudo aptitude install -y shutter
 
 sudo adduser --gecos '' --gid 1000 observer.hany
 sudo usermod -a -G 4,24,27,30,46,113,129 observer.hany
 sudo chfn -o umask=0002 observer.hany
-
-tuichu dangqian yonghu, yuyan xuanze zhongwen "zh_CN" deng lu observer.hany,
-
-* you xia jiao ZHUO mian qie huan qi youjian "Preferences", "Number of workspaces" jian xiao wei 1.
-* "电源管理", 关闭笔记本上盖时 "不执行动作", 电池供电空闲30分钟后转入睡眠, 按下电源按钮时 "关机".
-* 状态栏语言图标右键, "首选项", "常规" tab, "快捷键" 修改为 "Control+Space", 
-"输入法" tab, 点击 "添加" -> "汉语" -> "SunPinyin".
-* shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
-
 ```
 
-* 显示桌面移动到右上角, 删除右上角关机按钮.
-* 下 panel 删除所有配件: 任务栏, workspace 切换器和回收站, 添加 "Mate 主菜单" 和 "Dock". 
-属性取消 "扩展", 拖到左边, 大小修改为 48 像素.
+## 个人配置
+
+退出当前用户, 语言选择中文 "zh_CN" 重新登录.
+
+* 下面板 "工作区切换器" 右键 "Preferences", "Number of workspaces" 设置为 1.
+"显示桌面" 移动到上面板右上角, 删除所有插件: 任务栏, 工作区切换器和回收站, 添加 "Mate 主菜单" 和 "Dock".
+右键 "属性" 取消 "扩展", 大小修改为 48 像素, 拖到屏幕左边.
 "Dock" 右键, "Dock Preferences", "Indicators" tab 勾选 "Display an indicator for each open window".
-"Windows" tab, 选择 "Restore all of clicked app's windows".
-* 上 panel 删除左边所有项目: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
+-"Windows" tab, 选择 "Restore all of clicked app's windows"-.
+* 上面板删除右上角关机按钮, "显示桌面" 移动到最右边. 时间和日历插件设置当前城市.
+输入法图标右键 "首选项", 
+"常规" tab, "快捷键" 修改为 "Control+Space", 取消 "在应用程序窗口中启用内勤编辑模式".
+输入法" tab, 点击 "添加" -> "汉语" -> "SunPinyin".
+上面板删除左侧插件: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
+* 主菜单 "系统" -> "控制中心" -> "电源管理", 
+关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
+* 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
 
 ```
+sed -re '/^\s*set\s+backup/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
 sed -r -i '/^LANG=/ q; d' ~/.pam_environment
 
 ## pluma
 # "查看" tab, 取消 "启用自动换行
 gsettings set org.mate.pluma wrap-mode GTK_WRAP_NONE
-# "编辑器" tab, 选中 "启用自动换行"
+# "编辑器" tab, 选中 "启用自动缩进"
 gsettings set org.mate.pluma auto-indent true
 # "字体和颜色" tab, 配色方案选择 "Classic"
 gsettings set org.mate.pluma color-scheme classic
@@ -115,10 +112,13 @@ gsettings set org.gnome.gedit.preferences.editor ensure-trailing-newline false
 
 # mate-terminal
 # FIXME: 不能使用命令行设置, 只能手动操作.
-# 配置文件首选项, "常规" tab, 勾选 "使用自定义默认终端大小", 默认大小设置 132x34.
+# 配置文件首选项, "常规" tab, 勾选 "允许粗字体"
+#gsettings set org.mate.terminal.profiles.default allow-bold true
+# 勾选 "使用自定义默认终端大小", 默认大小设置 132x34.
 #gsettings set org.mate.terminal.profiles.default use-custom-default-size true
 #gsettings set org.mate.terminal.profiles.default default-size-columns 132
 #gsettings set org.mate.terminal.profiles.default default-size-rows 34
 # "滚动" tab, 回滚设置 "5120" 行
 #gsettings set org.mate.terminal.profiles.default scrollback-lines 5120
 ```
+
