@@ -36,7 +36,9 @@ sudo tee /etc/vim/vimrc.local <<'EOF'
 set ts=4 sw=4 "nu
 "set noet
 set nobackup
-set backupdir=/tmp,.
+set noundofile
+set backupdir=/repo/tmp/vim
+set undodir=/repo/tmp/vim
 EOF
 #>
 
@@ -82,7 +84,7 @@ sudo chfn -o umask=0002 observer.hany
 * 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
 
 ```
-sed -re '/^\s*set\s+backup/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
+sed -re '/^\s*set\s+backup/ s#^#"# ; /^\s*set\s+undofile/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
 sed -r -i '/^LANG=/ q; d' ~/.pam_environment
 
 ## pluma
