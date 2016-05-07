@@ -13,24 +13,18 @@ sudo aptitude install samba
 ubuntu 16.04 下貌似 `libpam-smbpass` 没了.
 
 参考:
+
 * https://launchpad.net/ubuntu/xenial/amd64/libpam-smbpass/
 * Why is package libpam-smbpass removed? https://lists.ubuntu.com/archives/ubuntu-devel-discuss/2016-March/016298.html
 
 samba 配置参考:
+
 * Securing File and Print Server: https://help.ubuntu.com/lts/serverguide/samba-fileprint-security.html
 * `man 5 smb.conf`
 
 编辑 `/etc/samba/smb.conf` 添加如下全局配置:
 
 ```
-# default user
-security = user
-# default yes
-browseable = yes
-# default auto
-case sensitive = yes
-# default yes
-preserve case = yes
 # default 0744
 create mask = 0664
 # default 0775
