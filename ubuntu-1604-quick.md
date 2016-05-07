@@ -1,4 +1,4 @@
-ubuntu 16.04 kuai su shezhi
+ubuntu 16.04 快速配置
 ===
 
 ## install
@@ -30,6 +30,14 @@ d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 
 ## 全局配置
 
+`/etc/apt/sources.list` 添加如下一行:
+
+```
+deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main
+```
+
+sudo aptitude install sogoupinyin
+
 ```
 # vim 配置
 sudo tee /etc/vim/vimrc.local <<'EOF'
@@ -54,7 +62,9 @@ sudo touch /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css
 
 sudo update-locale --reset LANG=en_US.UTF-8
 sudo locale-gen zh_CN.UTF-8 zh_CN.GBK
-sudo aptitude install -y language-pack{,-gnome}-zh-hans ibus-sunpinyin
+sudo aptitude install -y language-pack{,-gnome}-zh-hans
+#sudo aptitude install -y ibus-sunpinyin
+sudo aptitude install -y sogoupinyin
 sudo aptitude install -y flashplugin-installer
 sudo aptitude install -y git gitk
 #sudo aptitude install -y gconf-editor
@@ -75,10 +85,10 @@ sudo chfn -o umask=0002 observer.hany
 "Dock" 右键, "Dock Preferences", "Indicators" tab 勾选 "Display an indicator for each open window".
 -"Windows" tab, 选择 "Restore all of clicked app's windows"-.
 * 上面板删除右上角关机按钮, "显示桌面" 移动到最右边. 时间和日历插件设置当前城市.
-输入法图标右键 "首选项", 
+删除左侧插件: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
+* 若使用 ibus 输入法, 输入法图标右键 "首选项", 
 "常规" tab, "快捷键" 修改为 "Control+Space", 取消 "在应用程序窗口中启用内勤编辑模式".
 输入法" tab, 点击 "添加" -> "汉语" -> "SunPinyin".
-上面板删除左侧插件: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
 * 主菜单 "系统" -> "控制中心" -> "电源管理", 
 关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
 * 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".

@@ -9,7 +9,8 @@
 
 ## 系统运维
 
-* [ubuntu 12.04 快速安装](ubuntu-1204-quick)
+* [ubuntu 12.04 快速配置](ubuntu-1204-quick)
+* [ubuntu 16.04 快速配置](ubuntu-1604-quick)
 * [ubuntu 14.04 server 快速安装](2015-06-07-ubuntu-1404-server-quick)
 * [ubuntu 自动网络安装](ubuntu-netboot-preseed)
 * [ubuntu 服务器网络配置](2015-03-29-ubuntu-server-network-config)
