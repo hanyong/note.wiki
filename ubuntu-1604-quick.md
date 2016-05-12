@@ -45,8 +45,8 @@ set ts=4 sw=4 "nu
 "set noet
 set nobackup
 set noundofile
-set backupdir=/repo/tmp/vim
-set undodir=/repo/tmp/vim
+set backupdir=/tmp
+set undodir=/tmp
 EOF
 #>
 
