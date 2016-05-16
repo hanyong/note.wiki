@@ -45,6 +45,8 @@ braceexpand:hashall:interactive-comments:xtrace
 
 ## 字符串数组拼接
 
+参考: http://stackoverflow.com/questions/1527049/bash-join-elements-of-an-array
+
 bash 扩展 `"${argv[*]}"` 时会使用 `IFS` 的第一个字符进行拼接,
 利用这个特性可修改 `IFS` 实现字符串数组拼接。
 为了不影响 bash 的正常功能, 应该只在实现拼接的局部范围内修改 `IFS`, 可使用函数或子 shell 限制修改 IFS 的范围.
@@ -61,5 +63,15 @@ a,b,c
 
 ```
 $ bash -c 'IFS=, && echo "$*"' -c a b c
+a,b,c
+```
+
+另一个办法是使用 `printf` 命令,
+当 `printf` 的实际参数个数多于格式化字符串参数个数时, 会循环复用格式化字符串。
+因此, 格式化字符串只有一个参数, 即可应用于所有实际参数.
+
+```
+$ x=$(printf "%s," a b c)
+$ echo "${x::-1}"
 a,b,c
 ```
