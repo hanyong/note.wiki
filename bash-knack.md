@@ -42,3 +42,24 @@ braceexpand:hashall:interactive-comments:xtrace
 ```
 
 相似的 `BASHOPTS` 对应 `shopt` 设置项.
+
+## 字符串数组拼接
+
+bash 扩展 `"${argv[*]}"` 时会使用 `IFS` 的第一个字符进行拼接,
+利用这个特性可修改 `IFS` 实现字符串数组拼接。
+为了不影响 bash 的正常功能, 应该只在实现拼接的局部范围内修改 `IFS`, 可使用函数或子 shell 限制修改 IFS 的范围.
+
+```
+$ x=( a b c )
+$ echo $( IFS=, && echo "${x[*]}" )
+a,b,c
+```
+
+> **注意** : `IFS` 是由 bash 识别和实现, 而不是 echo。要在 bash 中修改 `IFS`, `IFS=,` 要独立成一个语句.
+
+也可以直接调用 `bash -c`, 因为数组型变量不能直接使用环境变量传递, 可使用命令行参数传递.
+
+```
+$ bash -c 'IFS=, && echo "$*"' -c a b c
+a,b,c
+```
