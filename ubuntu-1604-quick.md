@@ -66,7 +66,10 @@ sudo aptitude install -y language-pack{,-gnome}-zh-hans
 #sudo aptitude install -y ibus-sunpinyin
 sudo aptitude install -y sogoupinyin
 sudo aptitude install -y flashplugin-installer
-sudo aptitude install -y git gitk
+sudo aptitude install -y git
+sudo aptitude install -y gitk git-cola
+# 交换复制完整路径 (默认 COPY, Ctrl-C) 和相对路径 (默认 CUT, Ctrl-X) 两个快捷键.
+sudo sed -r -i -e '/hotkeys\.COPY/ { s#hotkeys\.COPY#hotkeys.CUT#g ; b } ; s#hotkeys\.CUT#hotkeys.COPY#g' /usr/share/git-cola/lib/cola/widgets/status.py
 #sudo aptitude install -y gconf-editor
 sudo aptitude install -y shutter
 
