@@ -8,8 +8,8 @@
 * 2016-04-25 [ubuntu samba 配置](ubuntu-samba)
 * [ssh 客户端配置](ssh-config)
 
-## 系统运维
-
+## 运维
+* 2016-05-28 [应用运维思考](app-operation-thinking)
 * [ubuntu 12.04 快速配置](ubuntu-1204-quick)
 * [ubuntu 16.04 快速配置](ubuntu-1604-quick)
 * [ubuntu 14.04 server 快速安装](2015-06-07-ubuntu-1404-server-quick)
@@ -19,7 +19,7 @@
 * [shell 下 PATH 和其他环境变量说明](2015-12-01-shell-path-env)
 * 2015-12-15 [windows 下安装 grub2 细节记录](win-grub2-detail)
 
-## 系统与应用开发
+## 开发
 
 * [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss) 2015-11-14
 
@@ -30,3 +30,4 @@
 ## 其他
 
 * 2016-04-23 [请捐赠 ustc 开源镜像](donate-ustc)
+
