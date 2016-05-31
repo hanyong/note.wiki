@@ -135,5 +135,12 @@ gsettings set org.gnome.gedit.preferences.editor ensure-trailing-newline false
 #gsettings set org.mate.terminal.profiles.default default-size-rows 34
 # "滚动" tab, 回滚设置 "5120" 行
 #gsettings set org.mate.terminal.profiles.default scrollback-lines 5120
+
+# 禁用 "<Alt>F5" 全局快捷键, 避免与 eclipse m2e "Update Project..." 快捷键冲突.
+# "开始" -> "系统" -> "控制中心", 打开 "键盘快捷键", 
+# "窗口管理" 组找到 "恢复窗口", 默认快捷键为 "<Alt>F5", 清除该快捷键.
+# 命令行 tips: 找到上述窗口进程为 "mate-keybinding-properties", 
+# dconf-editor 搜索 "keybind" 找到配置路径.
+gsettings set org.mate.Marco.window-keybindings unmaximize disabled
 ```
 
