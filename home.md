@@ -9,7 +9,7 @@
 * [ssh 客户端配置](ssh-config)
 
 ## 运维
-* 2016-05-28 [应用运维思考](app-operation-thinking)
+* 2016-05-28 [docker 化运维方式](docker-operation-pattern)
 * [ubuntu 12.04 快速配置](ubuntu-1204-quick)
 * [ubuntu 16.04 快速配置](ubuntu-1604-quick)
 * [ubuntu 14.04 server 快速安装](2015-06-07-ubuntu-1404-server-quick)
