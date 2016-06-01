@@ -30,18 +30,9 @@ d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 
 ## 全局配置
 
-`/etc/apt/sources.list` 添加如下一行:
-
 ```
-deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main
+sudo aptitude install -y sogoupinyin
 ```
-
-```
-sudo aptitude install sogoupinyin
-```
-
-"开始" -> "系统" -> "首选项" -> "个人" -> "语言支持",
-"键盘输入法系统修改为 "fcitx", 配置 sogou 输入法。
 
 ```
 # vim 配置
@@ -67,9 +58,20 @@ sudo touch /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css
 
 sudo update-locale --reset LANG=en_US.UTF-8
 sudo locale-gen zh_CN.UTF-8 zh_CN.GBK
+
+# `/etc/apt/sources.list` 添加如下一行:
+# deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main
+sudo sed -i -e '/ubuntukylin/ d' -e '4 a \
+deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' /etc/apt/sources.list
+sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 8D5A09DC9B929006
+sudo aptitude update
+
 sudo aptitude install -y language-pack{,-gnome}-zh-hans
 #sudo aptitude install -y ibus-sunpinyin
 sudo aptitude install -y sogoupinyin
+# "开始" -> "系统" -> "首选项" -> "个人" -> "语言支持",
+# "键盘输入法系统修改为 "fcitx", 配置 sogou 输入法。
+
 sudo aptitude install -y flashplugin-installer
 sudo aptitude install -y git
 sudo aptitude install -y gitk git-cola
