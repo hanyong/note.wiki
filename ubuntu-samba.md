@@ -64,6 +64,12 @@ create mask = 0755
     path = /repo
 ```
 
+如果修改了配置, 重启 samba 服务即可生效:
+
+```
+sudo systemctl restart smbd
+```
+
 samba 有自己的用户认证方式, 并与 linux 用户做映射实现权限控制。
 默认同一用户名即同一用户。
 
