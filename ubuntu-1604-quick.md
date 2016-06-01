@@ -78,6 +78,12 @@ sudo usermod -a -G 4,24,27,30,46,113,129 observer.hany
 sudo chfn -o umask=0002 observer.hany
 ```
 
+## 修改默认配置
+
+参考: http://askubuntu.com/questions/214168/default-gconf-and-dconf-for-all-users (未测试)
+
+`/usr/share/glib-2.0/schemas/` 目录下创建 `*.gschema.override` 配置, 覆盖默认配置.
+
 ## 个人配置
 
 退出当前用户, 语言选择中文 "zh_CN" 重新登录.
@@ -92,11 +98,18 @@ sudo chfn -o umask=0002 observer.hany
 * 若使用 ibus 输入法, 输入法图标右键 "首选项", 
 "常规" tab, "快捷键" 修改为 "Control+Space", 取消 "在应用程序窗口中启用内勤编辑模式".
 输入法" tab, 点击 "添加" -> "汉语" -> "SunPinyin".
-* 主菜单 "系统" -> "控制中心" -> "电源管理", 
-关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
 * 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
 
 ```
+# 电源管理.
+# 主菜单 "系统" -> "控制中心" -> "电源管理", 
+# 关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
+#(未验证)
+gsettings set org.gnome.settings-daemon.plugins.power lid-close-ac-action nothing
+gsettings set org.gnome.settings-daemon.plugins.power lid-close-battery-action nothing
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-timeout 1800
+gsettings set org.gnome.settings-daemon.plugins.power button-power shutdown
+
 sed -re '/^\s*set\s+backup/ s#^#"# ; /^\s*set\s+undofile/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
 sed -r -i '/^LANG=/ q; d' ~/.pam_environment
 
