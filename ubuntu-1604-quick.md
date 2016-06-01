@@ -36,7 +36,12 @@ d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main
 ```
 
+```
 sudo aptitude install sogoupinyin
+```
+
+"开始" -> "系统" -> "首选项" -> "个人" -> "语言支持",
+"键盘输入法系统修改为 "fcitx", 配置 sogou 输入法。
 
 ```
 # vim 配置
