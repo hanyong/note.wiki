@@ -51,10 +51,15 @@ sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
 NAME_REGEX="^[a-z][-a-z0-9_.]*$"
 ' /etc/adduser.conf
 
+# fix terminal color
 sudo mv /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc{,-bak}
 sudo touch /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc
 sudo mv /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css{,-bak}
 sudo touch /usr/share/themes/Ambiant-MATE/gtk-3.0/apps/gnome-terminal.css
+# fix tooltip color
+sudo sed -i -r -e 's/tooltip_bg_color\:\#\w+/tooltip_bg_color:#FFFFAF/' \
+-e 's/tooltip_fg_color\:\#\w+/tooltip_fg_color:#000000/' \
+/usr/share/themes/Ambiant-MATE/{gtk-2.0/gtkrc,gtk-3.0/settings.ini}
 
 sudo update-locale --reset LANG=en_US.UTF-8
 sudo locale-gen zh_CN.UTF-8 zh_CN.GBK
