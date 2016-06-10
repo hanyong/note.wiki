@@ -103,21 +103,20 @@ sudo chfn -o umask=0002 observer.hany
 -"Windows" tab, 选择 "Restore all of clicked app's windows"-.
 * 上面板删除右上角关机按钮, "显示桌面" 移动到最右边. 时间和日历插件设置当前城市.
 删除左侧插件: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
-* 若使用 ibus 输入法, 输入法图标右键 "首选项", 
-"常规" tab, "快捷键" 修改为 "Control+Space", 取消 "在应用程序窗口中启用内勤编辑模式".
-输入法" tab, 点击 "添加" -> "汉语" -> "SunPinyin".
-* 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
+* 电源管理. 主菜单 "系统" -> "控制中心" -> "电源管理", 
+关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
 
 ```
-# 电源管理.
-# 主菜单 "系统" -> "控制中心" -> "电源管理", 
-# 关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
-#(未验证)
+# cli 操作 (未验证)
 gsettings set org.gnome.settings-daemon.plugins.power lid-close-ac-action nothing
 gsettings set org.gnome.settings-daemon.plugins.power lid-close-battery-action nothing
 gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-timeout 1800
 gsettings set org.gnome.settings-daemon.plugins.power button-power shutdown
+```
 
+* 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
+
+```
 sed -re '/^\s*set\s+backup/ s#^#"# ; /^\s*set\s+undofile/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
 sed -r -i '/^LANG=/ q; d' ~/.pam_environment
 
