@@ -31,10 +31,6 @@ d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 ## 全局配置
 
 ```
-sudo aptitude install -y sogoupinyin
-```
-
-```
 # vim 配置
 sudo tee /etc/vim/vimrc.local <<'EOF'
 set ts=4 sw=4 "nu
