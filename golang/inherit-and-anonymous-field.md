@@ -143,3 +143,19 @@ ERROR: can't cast a to B
 <nil>
 ```
 
+更进一步, go 还提供了 type switch 语法, 
+参考: https://newfivefour.com/golang-interface-type-assertions-switch.html .
+
+```
+switch v := anything.(type) {
+	case string:
+		fmt.Println(v)
+	case int32, int64:
+		fmt.Println(v)
+	case SomeCustomType:
+		fmt.Println(v)
+	default:
+		fmt.Println("unknown")
+}
+```
+
