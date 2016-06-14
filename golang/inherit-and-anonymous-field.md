@@ -79,13 +79,67 @@ func main() {
 ----
 ```
 
-从中可推断如下信息:
+从中可推断:
 
 1. 将派生类指针强制转换为基类指针后, 派生类信息丢失, 类似于直接访问匿名字段。
-推测 go 语言不包含运行时类型信息 (RTTI), 反射信息只在代码层面。
-按照 go 的设计, 反射代码能看到所有代码和所有类型信息, 因此可以实现反射(?)。
+推测是否 go 语言不包含运行时类型信息 (RTTI), 反射信息只在代码层面(?)。
 
 2. 直接使用类名访问匿名字段只是 go 语言层面的一个功能, 
 外部序列化 (如 json) 并不识别这个 "匿名字段名"。
 同时在 go 语言层面匿名字段也占用了一个名字, 不允许出现其他同名字段。
+
+从 go 的 reflect 功能介绍看, go 是包含 RTTI 的。
+那么应该是 go 的指针也是静态类型强类型, 派生类指针只能做强转, 不能直接赋值。
+希望一个变量持有动态类型, 可以使用 `interface{}` 类型。
+强转涉及到类型信息的重建, 如果只是发现动态变量的实际类型, 
+可使用 `a.(Type)` type assertion 语法。
+
+参考如下代码:
+
+```
+package main 
+
+import (
+	"fmt"
+	"reflect"
+	"unsafe"
+)
+
+type A struct {
+	X int
+}
+
+type B struct {
+	A
+	Y int
+}
+
+func main() {
+	var b = &B{ A{ 3, }, 5, }
+	var a = (interface{})((*A)(unsafe.Pointer(b)))
+	var t = reflect.TypeOf(a)
+	fmt.Println(b, a, t)
+	
+	a2, ok := a.(*A)
+	if !ok {
+		fmt.Println("ERROR: can't cast a to A")
+	}
+	fmt.Println(a2)
+	
+	b2, ok := a.(*B)
+	if !ok {
+		fmt.Println("ERROR: can't cast a to B")
+	}
+	fmt.Println(b2)
+}
+```
+
+输出如下:
+
+```
+&{{3} 5} &{3} *main.A
+&{3}
+ERROR: can't cast a to B
+<nil>
+```
 
