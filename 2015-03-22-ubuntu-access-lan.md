@@ -24,3 +24,6 @@ Host *.local
 ubuntu 需要以 hostname 访问 windows 机器, 可安装 samba 和 winbind,
 并配置 `/etc/nsswitch.conf`, 在 "hosts: " 一行 "dns" 前添加 "wins".
 参考: http://askubuntu.com/questions/266265/access-windows-machines-from-ubuntu-on-local-network-by-hostname
+
+wins 实际由 `libnss-winbind` 提供, ubuntu 16.04 中安装 winbind 时不会安装该包, 需要独立安装。
+
