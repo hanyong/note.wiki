@@ -3,6 +3,7 @@ go 语言笔记
 
 * 2016-06-08 [go 语言继承与匿名字段](inherit-and-anonymous-field)
 * 2016-06-14 [go 类型转换](type-cast)
+* 2016-06-23 [glide 最佳实践](glide-best-practice)
 
 简单来看, go 语言想做一个 "更好的C" (类似 `C++, D, Java, C#` 等), 
 同时从 C, C++, Python, Java 等语言吸收了一堆乱七八糟的特性。
