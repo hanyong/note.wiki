@@ -38,6 +38,23 @@ env LANG=C glide update --cache -s -v
 
 可选: 安装 `glide-vc` 后, 可执行 `glide vc` 删除不必要的依赖。
 
+`-v` 同时会删除嵌套的 Godeps 依赖, 一些包 (如 `etcd v2.3.7`) 的依赖使用了 Godeps 重写,
+删除嵌套 Godeps 可能有风险, 并且 glide 删除嵌套 Godeps 后不会重新引入嵌套 Godeps 依赖, 导致缺少依赖。
+因此另一种思路时不添加 `-s -v`, 而是手动删除嵌套 vendor.
+
+这种方式可写成如下 Makefile 规则:
+
+```Makefile
+.PHONY: up
+
+# glide update
+up:
+	rm -rf glide.lock vendor/
+	env LANG=C glide update --cache
+	rm -rf $(shell find vendor/. -type d -name vendor -prune)
+	env LANG=C glide vc
+```
+
 ## glide get
 
 可通过 `glide get` 命令添加依赖并更新 `glide.yaml`:
