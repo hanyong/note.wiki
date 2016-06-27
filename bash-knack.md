@@ -7,12 +7,43 @@ bash 小技巧
 cd .
 ```
 
+当前目录被删除重建后, 当前目录信息不再有效, 如 `ls` 报错或看不到文件, 
+`cd .` 重新进入当前目录后解决此问题.
+
 ## 列举隐藏文件
 
 清空当前文件夹:
 
 ```
 rm -rf * .[^.]*
+```
+
+## 列出当前目录文件, 忽略部分文件
+
+```
+find -maxdepth 1 -name . -o -name .git -o -name vendor -o -print
+```
+
+>一个稍微简化的方法是:
+
+>```
+ls -A | grep -Fv -e .git -e vendor
+```
+
+>但当这样会使局部匹配的文件也被排除.
+
+可封装成脚本 `lsno`:
+
+```sh
+#!/bin/bash
+# 列出当前目录文件, 但排除参数列表指定的文件
+
+a=( find -maxdepth 1 -name . )
+for e in "${@}" ; do
+	a=( "${a[@]}" -o -name "${e}" )
+done
+a=( "${a[@]}" -o -print )
+exec "${a[@]}"
 ```
 
 ## 打印调试信息
