@@ -73,8 +73,13 @@ d-i keyboard-configuration/layoutcode string us
 #d-i hw-detect/load_firmware boolean true
 
 # ---- case 1: 手动配置网络
-#netcfg/choose_interface=eth0
-#netcfg/disable_autoconfig=true
+#		netcfg/choose_interface=eth0
+#		netcfg/disable_autoconfig=true
+#		netcfg/get_nameservers=114.114.114.114 \
+#		netcfg/get_ipaddress=115.28.240.135/22
+#		netcfg/get_gateway=115.28.243.247 \
+#		netcfg/confirm_static boolean true \
+
 
 ## B.4.3. Network console
 
