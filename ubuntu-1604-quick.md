@@ -31,16 +31,15 @@ d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 ## 全局配置
 
 ```
-# vim 配置
-sudo tee /etc/vim/vimrc.local <<'EOF'
-set ts=4 sw=4 "nu
-"set noet
-set nobackup
-set noundofile
-set backupdir=/tmp
-set undodir=/tmp
+# inputrc
+cat <<'EOF' | sudo tee /etc/skel/.inputrc
+$include /etc/inputrc
+
+# mappings for Ctrl-up-arrow and Ctrl-down-arrow for history search
+"\e[1;5A": history-search-backward
+"\e[1;5B": history-search-forward
 EOF
-#>
+cp /etc/skel/.inputrc ~/
 
 # adduser 用户名允许使用 "."
 sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
@@ -66,6 +65,37 @@ sudo sed -i -e '/ubuntukylin/ d' -e '4 a \
 deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' /etc/apt/sources.list
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 8D5A09DC9B929006
 sudo aptitude update
+
+# vim 配置
+sudo aptitude install vim
+sudo tee /etc/vim/vimrc.local <<'EOF'
+set ts=4 sw=4 "nu
+"set noet
+set nobackup
+set noundofile
+set backupdir=/tmp
+set undodir=/tmp
+EOF
+#>
+sed -re '/^\s*set\s+backup/ s#^#"# ; /^\s*set\s+undofile/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim | sudo tee /etc/skel/.vimrc
+cp /etc/skel/.vimrc ~/
+
+# tmux
+sudo aptitude install -y tmux
+sudo tee /etc/tmux.conf <<'EOF'
+set -g history-limit 5000
+set -g default-terminal 'xterm'
+set -g xterm-keys on
+#set -g alternate-screen off
+set -ga terminal-overrides ',xterm*:smcup=:rmcup='
+
+set -g prefix C-a
+unbind-key C-b
+bind-key C-a send-prefix
+set -g mode-keys vi
+set -g status-keys vi
+EOF
+#>
 
 sudo aptitude install -y language-pack{,-gnome}-zh-hans
 #sudo aptitude install -y ibus-sunpinyin
