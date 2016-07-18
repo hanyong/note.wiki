@@ -195,8 +195,11 @@ mac 下的 bless 类似 linux 下的 efibootmgr (?)。
 ```
 mkdir /Volumes/ESP
 sudo mount -t msdos /dev/disk0s1 /Volumes/ESP
-rsync -rtv grub/ *.cfg -R /Volumes/ESP/EFI/
-sudo bless --setBoot --nextonly --mount /Volumes/ESP/ --file /Volumes/ESP/EFI/grub/grub-x86_64-efi.img
+#rsync -rtv grub/ grub-x86_64-efi.img *.cfg -R /Volumes/ESP/EFI/
+#sudo bless --setBoot --nextonly --mount /Volumes/ESP/ --file /Volumes/ESP/EFI/grub-x86_64-efi.img
+# 后来测试 grub 不放在 "EFI/" 下, 直接放 ESP 根目录也 OK 的.
+rsync -rtv grub/ grub-x86_64-efi.img *.cfg -R /Volumes/ESP/
+sudo bless --setBoot --nextonly --mount /Volumes/ESP/ --file /Volumes/ESP/grub-x86_64-efi.img
 ```
 
 bless 操作失败:
