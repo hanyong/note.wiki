@@ -127,11 +127,12 @@ sudo chfn -o umask=0002 observer.hany
 退出当前用户, 语言选择中文 "zh_CN" 重新登录.
 
 * 下面板 "工作区切换器" 右键 "Preferences", "Number of workspaces" 设置为 1.
-"显示桌面" 移动到上面板右上角, 删除所有插件: 任务栏, 工作区切换器和回收站, 添加 "Mate 主菜单" 和 "Dock".
+"显示桌面" 和 "回收站" 移动到上面板右上角, 删除所有插件: 任务栏, 工作区切换器。
+添加 Mate "主菜单" 和 "Dock".
 右键 "属性" 取消 "扩展", 大小修改为 48 像素, 拖到屏幕左边.
 "Dock" 右键, "Dock Preferences", "Indicators" tab 勾选 "Display an indicator for each open window".
--"Windows" tab, 选择 "Restore all of clicked app's windows"-.
-* 上面板删除右上角关机按钮, "显示桌面" 移动到最右边. 时间和日历插件设置当前城市.
+"Windows" tab, 选择 "Restore all of clicked app's windows".
+* 上面板删除右上角关机按钮, "显示桌面" 和 "回收站" 移动到最右边. 时间和日历插件设置当前城市.
 删除左侧插件: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
 * 电源管理. 主菜单 "系统" -> "控制中心" -> "电源管理", 
 关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
