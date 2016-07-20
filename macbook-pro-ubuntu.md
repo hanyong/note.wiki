@@ -245,3 +245,9 @@ grub 下物理磁盘变成了 hd1, 同时出现一个不可读的磁盘 hd0, 顺
 回到 mac 下, 可以将启动相关配置都弄好了。
 ESP 空间只有 200M, 想放个 winpe.wim 都不够, 不折腾了, 放 windows D 盘下吧 (稍后创建)。
 
+屏幕分辨率太高.
+http://askubuntu.com/questions/671238/ubuntu-mate-desktop-scaling-for-4k-displays
+
+只有 linux mint 支持高清分辨率.
+http://askubuntu.com/questions/675015/high-resolution-screen-creates-tiny-icons-and-text-with-mate-desktop
+
