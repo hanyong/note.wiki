@@ -245,9 +245,12 @@ grub 下物理磁盘变成了 hd1, 同时出现一个不可读的磁盘 hd0, 顺
 回到 mac 下, 可以将启动相关配置都弄好了。
 ESP 空间只有 200M, 想放个 winpe.wim 都不够, 不折腾了, 放 windows D 盘下吧 (稍后创建)。
 
-屏幕分辨率太高.
-http://askubuntu.com/questions/671238/ubuntu-mate-desktop-scaling-for-4k-displays
+mac 屏幕分辨率太高, 安装 ubuntu 16.04 后窗口和字体在屏幕上显示的格外的小。
 
-只有 linux mint 支持高清分辨率.
+* 将字体 DPI 从默认的 96 修改成 160, 这样字体变大了, 其他窗口控件依然很小, 显示比例失调.
+http://askubuntu.com/questions/671238/ubuntu-mate-desktop-scaling-for-4k-displays
+* 只有 linux mint 支持高清分辨率.
 http://askubuntu.com/questions/675015/high-resolution-screen-creates-tiny-icons-and-text-with-mate-desktop
+* 将屏幕分辨率从默认的 `2880x1800` 修改成同比例的 `1920x1200` (与旧电脑外接显示器相同)。
+长宽缩比为 `2/3`, 理论上图形显示会变成的粗糙一些, 基本来看差别不大。
 
