@@ -149,3 +149,135 @@ observer.hany@ali-59375n:~$ ip link show enp0s25
 
 可见本机有线网卡连上网络后链路层状态从 `state DOWN` 变成 `state UP`。
 
+## lvm 数据卷迁移
+
+使用 ubuntu-mate 16.04 live cd 启动 mac 机器, 有线网络自动连接后安装 openssh-server, 
+设置默认用户 ubuntu-mate 密码方便本机登陆上去操作。
+设置 sshd 允许 root 使用密码登陆并设置 root 密码, 使 rsync 拷贝文件时对目标机器有完全控制权限。
+
+```sh
+sudo apt-get install -y openssh-server
+sudo passwd $USER
+sudo sed -r 's/^PermitRootLogin\b.*$/PermitRootLogin yes/' /etc/ssh/sshd_config -i
+sudo systemctl restart ssh
+sudo passwd root
+```
+
+设置本机 root 对 mac root 免密码登陆 (使用 ssh key)。
+注意 sudo 加 `-H` 才会使用 root 的 key。
+
+```
+sudo -H ssh-copy-id root@192.168.1.103
+```
+
+ssh 到 mac 机器上, 使用 parted 完成分区, 分区结果如下:
+
+```sh
+ubuntu-mate@ubuntu-mate:~$ sudo parted /dev/sda 'unit GiB  print free'    
+Model: ATA APPLE SSD SM0256 (scsi)
+Disk /dev/sda: 234GiB
+Sector size (logical/physical): 512B/4096B
+Partition Table: gpt
+Disk Flags: 
+
+Number  Start    End      Size     File system  Name                          Flags
+        0.00GiB  0.00GiB  0.00GiB  Free Space
+ 1      0.00GiB  0.20GiB  0.20GiB  fat32        EFI System Partition          boot, esp
+ 2      0.20GiB  27.5GiB  27.4GiB  hfs+         mac
+ 3      27.5GiB  28.2GiB  0.61GiB  hfs+         Recovery HD
+        28.2GiB  28.2GiB  0.00GiB  Free Space
+ 4      28.2GiB  35.6GiB  7.45GiB  fat32        OSXRESERVED                   msftdata
+ 5      35.6GiB  35.6GiB  0.02GiB               Microsoft reserved partition  msftres
+ 6      35.6GiB  69.8GiB  34.2GiB  ntfs         Basic data partition          msftdata
+ 7      69.8GiB  74.0GiB  4.22GiB               windata                       msftdata
+ 8      74.0GiB  234GiB   160GiB                pv1                           lvm
+        234GiB   234GiB   0.00GiB  Free Space
+```
+
+mac 和 win 分了 74GiB, 留给 ubuntu 的只有 160GiB, 
+看看本机每个卷多大, 使用了多少空间, 以确定目标机器上给每个卷多少空间。
+
+```
+observer.hany@ali-59375n:~$ df -h
+文件系统                      容量  已用  可用 已用% 挂载点
+udev                          3.8G     0  3.8G    0% /dev
+tmpfs                         769M   21M  748M    3% /run
+/dev/mapper/vg-ubu1604        9.8G  7.0G  2.3G   76% /
+tmpfs                         3.8G  1.5M  3.8G    1% /dev/shm
+tmpfs                         5.0M  4.0K  5.0M    1% /run/lock
+tmpfs                         3.8G     0  3.8G    0% /sys/fs/cgroup
+/dev/mapper/vg-home            77G   48G   26G   65% /home
+/dev/mapper/vg-ubu1604var     2.0G  992M  870M   54% /var
+/dev/mapper/vg-repo            40G   24G   15G   62% /repo
+cgmfs                         100K     0  100K    0% /run/cgmanager/fs
+tmpfs                         769M   60K  769M    1% /run/user/1001
+```
+
+创建 lvm 逻辑卷。额, 磁盘空间有限, 基本上每个卷空间都很吃紧, swap 先只给 1g。
+
+```sh
+sudo vgcreate vg /dev/sda8
+sudo lvcreate -n ubu1604 -L 10g vg
+sudo lvcreate -n ubu1604var -L 2g vg
+sudo lvcreate -n home -L 55g vg
+sudo lvcreate -n repo -L 35g vg
+sudo lvcreate -n node1n1 -L 10g vg
+sudo lvcreate -n win7 -L 30g vg
+sudo lvcreate -n windata -L 10g vg
+sudo lvcreate -L 1g -n swap vg
+```
+
+创建文件系统。这里要小心, 确认是在 mac 上操作, 一不小心把本机给格了就悲剧了。
+
+```sh
+sudo mkfs.ext4 /dev/vg/ubu1604
+sudo mkfs.ext4 /dev/vg/ubu1604var
+sudo mkfs.ext4 /dev/vg/home
+sudo mkfs.ext4 /dev/vg/repo
+```
+
+目标机器 (mac) 上我们先把所有卷都挂在 "/x" 下, 稍后通过同步 "/x" 文件夹完成同步。
+
+```sh
+sudo mkdir -p /x/{ubu1604,ubu1604var,home,repo}
+sudo mount {/dev/vg,/x}/ubu1604
+sudo mount {/dev/vg,/x}/ubu1604var
+sudo mount {/dev/vg,/x}/home
+sudo mount {/dev/vg,/x}/repo
+```
+
+本机磁盘我们还在使用, 一边写一边同步会不会有问题？
+lvm 专门考虑到这个问题, 我们可以先创建快照, 将磁盘当前状态保存下来, 同步快照即可。
+如果同步过程中我们在本机又有修改, 稍后再停机同步一次。
+或者本机代码修改提交到 git 仓库, 其他基本没什么修改, 不用再同步了。
+创建快照？我们有那么多磁盘空间吗？快照采用写时复制技术, 毫秒级创建完成, 只需要很少磁盘空间。
+
+```sh
+sudo lvcreate -L 1g -s -n {s0,vg/}ubu1604
+sudo lvcreate -L 1g -s -n {s0,vg/}ubu1604var
+sudo lvcreate -L 1g -s -n {s0,vg/}home
+sudo lvcreate -L 1g -s -n {s0,vg/}repo
+```
+
+快照卷我们都以 "s0" 开头, 每个卷预留 1g 写时复制空间。
+同样, 我们也把快照卷都挂在本机 "/x" 目录下。
+挂载快照卷还有个好处, 像 `/proc/`, '/sys/` 等这些 "运行时" 系统文件自然就不会被同步了。
+
+```sh
+sudo mkdir -p /x/{ubu1604,ubu1604var,home,repo}
+sudo mount {/dev/vg/s0,/x/}ubu1604
+sudo mount {/dev/vg/s0,/x/}ubu1604var
+sudo mount {/dev/vg/s0,/x/}home
+sudo mount {/dev/vg/s0,/x/}repo
+```
+
+离大功告成只差最后一步, 激动人心的时刻到了。
+`df` 命令最后确认一次两机数据卷挂载 ok, 使用 rsync 命令同步 "/x/" 文件夹。
+
+```sh
+time sudo rsync -av /x/ root@192.168.1.103:/x/ -P > a.log &
+```
+
+注意, 我们使用 time 计时, 输出重定向到 `a.log` 避免狂刷终端同时影响速度。
+可以在本机 `tail a.log` 或者到目标机器 `df -h` 看看状态。
+
