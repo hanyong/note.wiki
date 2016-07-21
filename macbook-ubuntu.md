@@ -254,3 +254,7 @@ http://askubuntu.com/questions/675015/high-resolution-screen-creates-tiny-icons-
 * 将屏幕分辨率从默认的 `2880x1800` 修改成同比例的 `1920x1200` (与旧电脑外接显示器相同)。
 长宽缩比为 `2/3`, 理论上图形显示会变成的粗糙一些, 基本来看差别不大。
 
+制作 ubuntu 启动 U 盘:
+http://www.ubuntu.com/download/desktop/create-a-usb-stick-on-mac-osx
+这个工具在 ubuntu 下 `sudo aptitude install unetbootin` 也能安装使用。
+
