@@ -27,6 +27,10 @@
 * 2016-04-02 [使用 openvswitch 设置 vlan](2016-04-02-openvswitch-vlan)
 * 2015-12-09 [TERM alternate screen](term-alternate-screen)
 
+## 个人笔记
+
+* 2016-08-13 [spring 技术发展 2016](spring-envolution-2016)
+
 ## 其他
 
 * 2016-04-23 [请捐赠 ustc 开源镜像](donate-ustc)
