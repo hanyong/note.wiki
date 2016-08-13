@@ -32,7 +32,7 @@ spring 自动检测你要做什么事, 然后缺失的 bean 自动使用典型�
 3. 受框架限制一些基本配置很难定义。
 如 spring boot 1.3.x 不支持修改 dispatcherServlet 的 loadOnStartup 属性,
 我碰到这个问题, 然后 google 到 github 上也有人提了这个 issue: https://github.com/spring-projects/spring-boot/issues/2481 。
-解决办法:
+类似问题解决办法:
 (1) fork 官方代码, 自己打一个版本解决此问题。麻烦且不通用。
 (2) 不使用配置框架, 自己配置组建所需的 bean (传统模式)。丢失了自动配置特性, 配置比较麻烦, 而且要考虑与其他组件的整合。
 (3) 像官方反馈问题, 其他官方解决此问题, 等待新版本。非通用问题官方可能不会理会。比较麻烦, 等待周期太长。
