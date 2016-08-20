@@ -9,6 +9,7 @@
 * [ssh 客户端配置](ssh-config)
 
 ## 运维
+
 * 2016-05-28 [docker 化运维方式](docker-operation-pattern)
 * [ubuntu 16.04 快速配置](ubuntu-1604-quick)
 * [ubuntu 12.04 快速配置](ubuntu-1204-quick)
@@ -21,9 +22,11 @@
 
 ## 开发
 
-* [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss) 2015-11-14
+* 2016-08-20 [semantic-ui 使用](semantic-ui)
+* 2015-11-14 [web 登陆管理与 sso 单点登录](2015-11-14-web-login-oss)
 
 ## 学习笔记
+
 * 2016-04-02 [使用 openvswitch 设置 vlan](2016-04-02-openvswitch-vlan)
 * 2015-12-09 [TERM alternate screen](term-alternate-screen)
 
