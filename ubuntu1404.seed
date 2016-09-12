@@ -217,7 +217,7 @@ d-i partman-basicfilesystems/no_swap boolean false
 # For detailed information see the files partman-auto-recipe.txt and partman-auto-raid-recipe.txt 
 # included in the debian-installer package.
 
-# ---- case1: root, home, 100% swap, 
+# ---- 自定义分区布局1: root, home, 100% swap, 
 # keep "/boot" for auto install.
 # change or comment swap as need.
 d-i partman-auto/expert_recipe string                         \
