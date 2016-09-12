@@ -70,7 +70,7 @@ deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' /etc/apt/sour
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 8D5A09DC9B929006
 sudo aptitude update
 
-# vim 配置
+# vim
 sudo aptitude install vim
 sudo tee /etc/vim/vimrc.local <<'EOF'
 set ts=4 sw=4 "nu
