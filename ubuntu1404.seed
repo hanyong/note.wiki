@@ -428,6 +428,8 @@ d-i pkgsel/update-policy select none
 # To also skip installing lilo, and install no bootloader, uncomment this
 # too:
 #d-i lilo-installer/skip boolean true
+# 选择 grub 安装磁盘 (BIOS/i386-pc)
+#grub-installer	grub-installer/choose_bootdev	select	/dev/sda
 
 # With a few exceptions for unusual partitioning setups, GRUB 2 is now the
 # default. If you need GRUB Legacy for some particular reason, then
