@@ -41,6 +41,10 @@ $include /etc/inputrc
 EOF
 cp /etc/skel/.inputrc ~/
 
+# fix grub config
+sudo sed -r -e 's/^(GRUB_DEFAULT=).*/\1saved/g' -e '/^GRUB_HIDDEN/ s/^/#/g' -e 's/^(GRUB_TIMEOUT=).*/\13/g' -e 's/^(GRUB_CMDLINE_LINUX_DEFAULT=).*/\1"quiet"/g' -e $'/^GRUB_CMDLINE_LINUX=/ a\\\nGRUB_DISABLE_SUBMENU=y' -e '/^GRUB_DISABLE_SUBMENU=/ d' /etc/default/grub -i
+sudo update-grub
+
 # adduser 用户名允许使用 "."
 sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
 NAME_REGEX="^[a-z][-a-z0-9_.]*$"
