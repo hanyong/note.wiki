@@ -1,6 +1,29 @@
 bash 小技巧
 ===
 
+## 修改 xterm 终端标题
+
+可使用特殊 xterm 序列修改终端标题, 参考: http://tldp.org/HOWTO/Xterm-Title-3.html
+
+```
+* ESC]0;stringBEL -- Set icon name and window title to string
+* ESC]1;stringBEL -- Set icon name to string
+* ESC]2;stringBEL -- Set window title to string
+
+where ESC is the escape character (\033), and BEL is the bell character (\007). 
+```
+
+参考 ubuntu 默认的做法, 是将此特殊序列添加到 `$PS1` 变量头部, 每次输出 PS1 时自动设置和更新终端标题。
+对未进行此设置的系统, 按照 PS1 转义序列的写法, 在 `/etc/bashrc` 或 `.bashrc` 末尾添加如下内容即可:
+
+```sh
+PS1='\[\e]0;\u@\h:\w\a\]'"${PS1}"
+```
+
+参考上述说明, 如果只修改标题, 可将 `0` 改成 `2` 。
+
+sed -r -e $'$ a\\\n''PS1='\''\\[\\e]0;\\u@\\h:\\w\\a\\]'\''"${PS1}"' -e '/^PS1='\''\\\[\\e\][0-2]\;.*?\\a\\\]'\''"\$\{PS1\}"/ d' ~/.bashrc -i
+
 ## 重新进入当前目录
 
 ```
