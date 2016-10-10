@@ -33,11 +33,12 @@ Host *
 
 ## 自动复用 ssh 连接
 
-一些不支持自动登录的 host, 如公司跳板机基于安全考虑实时动态变更 passcode,
-每次重复登录认证很麻烦, 可添加如下配置自动复用已存在的 ssh 连接, 避免重复登录认证.
+一些不支持自动登录的 host, 如公司跳板机, 每次重复登录认证很麻烦, 
+可添加如下配置自动复用已存在的 ssh 连接, 避免重复登录认证.
 
 ```sh
 Host login1.*
 	ControlMaster auto
 	ControlPath ~/.ssh/master-%r@%h:%p
 ```
+
