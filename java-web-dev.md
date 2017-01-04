@@ -89,18 +89,18 @@ servlet 如何与 servlet 容器对应起来呢?
 传统部署需要先打包应用, 但线上应用部署频率不高, 长久以来都在采用这种方式部署。
 开发测试环境需要频繁修改代码重新部署时, 就显得极为不方便。
 
-## 嵌入式部署 java webapp
+## 嵌入式 tomcat
 
 如何更方便的部署 webapp?
 许多 IDE 插件尝试自动化重新打包部署, 然而都做的不好用。
 tomcat 7.0 有一个 [virtual webapp](https://tomcat.apache.org/tomcat-7.0-doc/config/context.html#Virtual_webapp) 的功能 (tomcat 8.5 貌似没看到相关文档),
-旨在不打包的情况下直接部署 webapp, 然而需要书写 context 配置文件, 特别是要写 classpath, 难以直接使用。
-相对较好的算是利用类似原理制作的 eclipse run-jetty-run 插件,
-而且容器 jar 包不由 IDE 管理, 需要调试容器相关功能也比较麻烦, 插件容器产品和版本跟线上不一样也有可能导致问题。
+旨在不打包的情况下直接部署 webapp, 然而需要书写 context 配置文件, 特别是写 classpath, 难以直接使用。
+相对好用的算是利用类似原理制作的 eclipse run-jetty-run 插件,
+然而容器 jar 包不由 IDE 管理, 需要调试到容器内部代码时比较麻烦, 插件使用的容器跟线上不一样也有可能导致问题。
 
-另一种思路是, 不再把容器当做一个外部的平台, 而是当着一个 3 方库, 以写一个普通 java 应用的方式把 servlet 容器的能力引入进来。
-tomcat 和 jetty 都支持这种方式, 叫做嵌入式运行, 即把 servlet 容器嵌入到普通应用中。
-以这种方式, 可以像普通应用一样运行、调试 web 应用, 方便不少。
+另一种思路是, 不再把容器当做一个外部平台, 而是当成一个 3 方库, 以写一个普通 java 应用的方式把 servlet 容器的能力引入进来。
+tomcat 和 jetty 都支持这种方式, 叫做嵌入式运行。
+这样就可以像普通应用一样运行、调试 web 应用, 方便不少。
 线上也可以使用这种方式运行, 保证容器功能和版本一致。
 
 以 tomcat 8.5.6 为例, 首先引入 maven 依赖如下:
@@ -113,8 +113,8 @@ tomcat 和 jetty 都支持这种方式, 叫做嵌入式运行, 即把 servlet �
 ```
 
 注意:
-* `org.apache.tomcat.embed` 是对 tomcat 代码的重写打包, `tomcat-embed-core` 是其核心组件的杂合包, 包含了 catalina engine, servlet-api 等内容。
-* `javax.servlet-api` 是标准 servlet-api 包, 由于 tomcat 自己重写了 servlet-api 定义而没有依赖该包, 这个依赖可以去掉以避免冲突。
+* `org.apache.tomcat.embed` 是对 tomcat 代码的重新组织打包, `tomcat-embed-core` 是其核心组件的杂合包, 包含了 servlet-api, catalina engine 等内容。
+* `javax.servlet-api` 是标准 servlet-api 包, 由于 tomcat 自己重写了 servlet-api 而没有依赖该包, 这个依赖可以去掉以避免冲突。
 
 启动嵌入式 tomcat 的基本代码如下:
 
@@ -131,7 +131,7 @@ public class App {
 }
 ```
 
-这样只是启动空容器, 没有部署应用。要部署应用, `start()` 前需要再加两行代码如下:
+这样只是启动空容器, 没有部署应用。要部署应用, `tomcat.start()` 前可加两行代码如下:
 
 ```java
 		File webapp = new File("src/main/webapp").getAbsoluteFile();
@@ -158,4 +158,3 @@ tomcat 启动完成后即可成功访问应用 URL。
 实际上所有类都是用 tomcat 的 ClassLoader (这里即系统 ClassLoader) 加载的。
 如果我们把应用 classes (即 HelloServlet) 拷贝到 `WEB-INF` 目录下, 这些类就会由 WebappClassLoader 加载了。
 多 ClassLoader 本来是为容器与应用隔离, 多应用隔离考虑, 在嵌入式单应用场景下, 所有 class 都由一个 ClassLoader 加载没有问题。
-
