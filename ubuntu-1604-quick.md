@@ -31,24 +31,8 @@ d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
 ## 全局配置
 
 ```
-# inputrc
-cat <<'EOF' | sudo tee /etc/skel/.inputrc
-$include /etc/inputrc
-
-# mappings for Ctrl-up-arrow and Ctrl-down-arrow for history search
-"\e[1;5A": history-search-backward
-"\e[1;5B": history-search-forward
-EOF
-cp /etc/skel/.inputrc ~/
-
-# fix grub config
-sudo sed -r -e 's/^(GRUB_DEFAULT=).*/\1saved/g' -e '/^GRUB_HIDDEN/ s/^/#/g' -e 's/^(GRUB_TIMEOUT=).*/\13/g' -e 's/^(GRUB_CMDLINE_LINUX_DEFAULT=).*/\1"quiet"/g' -e $'/^GRUB_CMDLINE_LINUX=/ a\\\nGRUB_DISABLE_SUBMENU=y' -e '/^GRUB_DISABLE_SUBMENU=/ d' /etc/default/grub -i
-sudo update-grub
-
-# adduser 用户名允许使用 "."
-sudo sed -i '/^NAME_REGEX=/ d; /^#NAME_REGEX=/ a \''
-NAME_REGEX="^[a-z][-a-z0-9_.]*$"
-' /etc/adduser.conf
+# server 配置
+sudo ubu-init.sh
 
 # fix terminal color
 sudo mv /usr/share/themes/Ambiant-MATE/gtk-2.0/apps/gnome-terminal.rc{,-bak}
@@ -60,46 +44,12 @@ sudo sed -i -r -e 's/tooltip_bg_color\:\#\w+/tooltip_bg_color:#FFFFAF/' \
 -e 's/tooltip_fg_color\:\#\w+/tooltip_fg_color:#000000/' \
 /usr/share/themes/Ambiant-MATE/{gtk-2.0/gtkrc,gtk-3.0/settings.ini}
 
-sudo update-locale --reset LANG=en_US.UTF-8
-sudo locale-gen zh_CN.UTF-8 zh_CN.GBK
-
 # `/etc/apt/sources.list` 添加如下一行:
 # deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main
 sudo sed -i -e '/ubuntukylin/ d' -e '4 a \
 deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' /etc/apt/sources.list
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 8D5A09DC9B929006
 sudo aptitude update
-
-# vim
-sudo aptitude install vim
-sudo tee /etc/vim/vimrc.local <<'EOF'
-set ts=4 sw=4 "nu
-"set noet
-set nobackup
-set noundofile
-set backupdir=/tmp
-set undodir=/tmp
-EOF
-#>
-sed -re '/^\s*set\s+backup/ s#^#"# ; /^\s*set\s+undofile/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim | sudo tee /etc/skel/.vimrc
-cp /etc/skel/.vimrc ~/
-
-# tmux
-sudo aptitude install -y tmux
-sudo tee /etc/tmux.conf <<'EOF'
-set -g history-limit 5000
-set -g default-terminal 'xterm'
-set -g xterm-keys on
-#set -g alternate-screen off
-set -ga terminal-overrides ',xterm*:smcup=:rmcup='
-
-set -g prefix C-a
-unbind-key C-b
-bind-key C-a send-prefix
-set -g mode-keys vi
-set -g status-keys vi
-EOF
-#>
 
 sudo aptitude install -y language-pack{,-gnome}-zh-hans
 #sudo aptitude install -y ibus-sunpinyin
