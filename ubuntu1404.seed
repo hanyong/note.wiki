@@ -394,8 +394,8 @@ tasksel tasksel/first multiselect standard
 
 # Individual additional packages to install
 #d-i pkgsel/include string openssh-server build-essential
-#d-i pkgsel/include string openssh-server python vim curl avahi-daemon debconf-utils aptitude tmux
-d-i pkgsel/include string openssh-server python vim curl debconf-utils aptitude tmux
+#d-i pkgsel/include string openssh-server python vim curl git avahi-daemon debconf-utils aptitude tmux
+d-i pkgsel/include string openssh-server python vim curl git debconf-utils aptitude tmux
 # Whether to upgrade packages after debootstrap.
 # Allowed values: none, safe-upgrade, full-upgrade
 d-i pkgsel/upgrade select none
