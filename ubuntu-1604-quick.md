@@ -49,7 +49,7 @@ echo 'deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' | sudo 
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys D259B7555E1D3C58
 sudo aptitude update
 
-sudo aptitude install -y language-pack{,-gnome}-zh-hans
+sudo aptitude install -y language-pack{,-gnome}-zh-hans firefox-locale-zh-hans
 #sudo aptitude install -y ibus-sunpinyin
 sudo aptitude install -y sogoupinyin
 # "开始" -> "系统" -> "首选项" -> "个人" -> "语言支持",
