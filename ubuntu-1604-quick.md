@@ -45,7 +45,7 @@ sudo sed -i -r -e 's/tooltip_bg_color\:\#\w+/tooltip_bg_color:#FFFFAF/' \
 /usr/share/themes/Ambiant-MATE/{gtk-2.0/gtkrc,gtk-3.0/settings.ini}
 
 # sogou
-echo 'deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' | sudo tee /etc/apt/sources.list.d/sogou.list
+echo 'deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' | sudo tee /etc/apt/sources.list.d/sogoupinyin.list
 sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys D259B7555E1D3C58
 sudo aptitude update
 
