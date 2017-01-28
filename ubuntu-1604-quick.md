@@ -86,6 +86,7 @@ sudo chfn -o umask=0002 observer.hany
 "Windows" tab, 选择 "Restore all of clicked app's windows".
 * 上面板删除右上角关机按钮, "显示桌面" 和 "回收站" 移动到最右边. 时间和日历插件设置当前城市.
 删除左侧插件: menu bar 和图标, 属性取消 "扩展", 拖到右下角.
+
 * 电源管理. 主菜单 "系统" -> "控制中心" -> "电源管理", 
 关闭笔记本上盖时选择 "不执行动作", 电池供电空闲30分钟后转入睡眠, "常规" tab 按下电源按钮时 "关机".
 
@@ -97,11 +98,10 @@ gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-tim
 gsettings set org.gnome.settings-daemon.plugins.power button-power shutdown
 ```
 
-* 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" xuan zhe "Do not save file automatically".
+* 打开 shutter, "Edit" -> "Preferences", "Main" tab, "Sava" 选择 "Do not save file automatically".
 
 ```
-sed -re '/^\s*set\s+backup/ s#^#"# ; /^\s*set\s+undofile/ s#^#"#' /usr/share/vim/vim7*/vimrc_example.vim > ~/.vimrc
-sed -r -i '/^LANG=/ q; d' ~/.pam_environment
+echo 'LANG=zh_CN.UTF-8' > ~/.pam_environment
 
 ## pluma
 # "查看" tab, 取消 "启用自动换行
