@@ -44,18 +44,16 @@ sudo sed -i -r -e 's/tooltip_bg_color\:\#\w+/tooltip_bg_color:#FFFFAF/' \
 -e 's/tooltip_fg_color\:\#\w+/tooltip_fg_color:#000000/' \
 /usr/share/themes/Ambiant-MATE/{gtk-2.0/gtkrc,gtk-3.0/settings.ini}
 
-# `/etc/apt/sources.list` 添加如下一行:
-# deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main
-sudo sed -i -e '/ubuntukylin/ d' -e '4 a \
-deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' /etc/apt/sources.list
-sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 8D5A09DC9B929006
+# sogou
+echo 'deb http://archive.ubuntukylin.com:10006/ubuntukylin/ xenial main' | sudo tee /etc/apt/sources.list.d/sogou.list
+sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys D259B7555E1D3C58
 sudo aptitude update
 
 sudo aptitude install -y language-pack{,-gnome}-zh-hans
 #sudo aptitude install -y ibus-sunpinyin
 sudo aptitude install -y sogoupinyin
 # "开始" -> "系统" -> "首选项" -> "个人" -> "语言支持",
-# "键盘输入法系统修改为 "fcitx", 配置 sogou 输入法。
+# "键盘输入法系统修改为 "fcitx"。重新登录, 配置 sogou 输入法。
 
 sudo aptitude install -y flashplugin-installer
 sudo aptitude install -y git
