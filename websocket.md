@@ -370,16 +370,13 @@ servlet 方法返回后响应就会返回给客户端,
 spring 对 websocket 提供了很好的支持, 
 参考文档: https://docs.spring.io/spring/docs/current/spring-framework-reference/html/websocket.html .
 
-前面提供 java websocket-api 要求使用 Endpoint class 注册 websocket,
+前面提到 java websocket-api 要求使用 Endpoint class 注册 websocket,
 然后由 Servlet 容器为每个连接创建 Endpoint 对象实例, 这样就很难将 Endpoint 实例纳入 spring 容器中。
-spring 对 websocket 的处理与使用 DispatcherServlet 处理 HTTP 请求很像。
-首先 spring 拦截所有托管的 websocket 请求, 
-然后定义了 `WebSocketHandler` 接口处理 websocket 请求, 类似 HTTP 的 `HttpRequestHandler`。
-用户只需要继承 AbstractWebSocketHandler 实现 `WebSocketHandler`,
-spring 将请求分发到 `WebSocketHandler` 上。
-`WebSocketHandler` 与 `HttpRequestHandler` 一样都是无状态的全局一个实例。
-唯一的缺点是不能直接在 `WebSocketHandler` 上保存会话状态信息, 然而这并没有关系。
-然后我们就可以忘记 java websocket-api, 使用 spring websocket 接口来编程了。
+spring 对 websocket 的处理与使用 DispatcherServlet 处理 HTTP 请求类似。
+spring 定义了 `WebSocketHandler` 接口处理 websocket 请求, 类似 HTTP 的 `HttpRequestHandler`。
+然后 spring 拦截所有托管的 websocket 请求, 分发到 `WebSocketHandler` 上。
+唯一的缺点是 `WebSocketHandler` 与 `HttpRequestHandler` 一样是无状态的单例, 不能直接保存单个会话状态, 然而这并没有关系。
+接下来我们就可以忘记 java websocket-api, 使用 spring websocket API 来编程了。
 
 前面示例的 websocket, 使用 spring 重写如下:
 
@@ -411,17 +408,17 @@ public class SpringWsConfig implements WebSocketConfigurer {
 }
 ```
 
-看一下 `AbstractWebSocketHandler` 方法定义, 我们发现少了流式数据收发处理, 但封装简化了 web 应用常用的普通消息收发处理。
+看一下 `AbstractWebSocketHandler` 方法定义, 我们发现少了流式数据收发处理, 但封装简化了 web 应用常用的消息收发处理。
 
 ## websocket 心跳检测
 
 websocket 提供了应用层心跳检测, 由 ping/pong 消息组成。
 ping 表示 "你在吗?", pong 表示 "我在!"。
-websocket 区分数据消息和控制台消息, 因此只监听数据消息是不会收到控制消息的。ping/pong 属于控制消息。
+websocket 区分数据消息和控制消息, 因此只监听数据消息是不会收到控制消息的。ping/pong 属于控制消息。
 浏览器通常不支持控制 ping/pong 消息, 对 ping 直接回复 pong, 忽略 pong。
 java websocket-api 和 spring 都对发送 ping/pong 提供了直接支持, 默认忽略 pong。
 
-## java websocket 客户端
+## websocket java 客户端
 
 websocket 一旦建立连接以后, 客户端与服务器是对等的, 都叫 Endpoint, 两端可以复用协议解析和消息监听的代码。
 因此 java websocket-api 也定义了客户端 API, 调用 `WebSocketContainer.connectToServer()` 即可建立客户端到服务器的连接。
