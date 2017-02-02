@@ -95,7 +95,7 @@ websocket 基于 HTTP 协议设计, 顾名思义就是基于 web HTTP 协议, �
 websocket 可基于 HTTP 建立, 即 `ws` 协议, 也可基于 HTTPS 建立, 即 `wss` 协议,
 果然是复用了 HTTP 的基础设施。
 
-## websocket 客户端
+## HTTP 与 websocket 客户端
 
 HTTP 客户端发送完请求后才会监听响应, 收到一次响应后即结束。
 常见的 HTTP 客户端有:
@@ -420,4 +420,97 @@ ping 表示 "你在吗?", pong 表示 "我在!"。
 websocket 区分数据消息和控制台消息, 因此只监听数据消息是不会收到控制消息的。ping/pong 属于控制消息。
 浏览器通常不支持控制 ping/pong 消息, 对 ping 直接回复 pong, 忽略 pong。
 java websocket-api 和 spring 都对发送 ping/pong 提供了直接支持, 默认忽略 pong。
+
+## java websocket 客户端
+
+websocket 一旦建立连接以后, 客户端与服务器是对等的, 都叫 Endpoint, 两端可以复用协议解析和消息监听的代码。
+因此 java websocket-api 也定义了客户端 API, 调用 `WebSocketContainer.connectToServer()` 即可建立客户端到服务器的连接。
+前面提到 `ServerContainer` 即是 `WebSocketContainer`, 客户端也可调用 `ContainerProvider.getWebSocketContainer()` 获取 `WebSocketContainer`。
+示例代码如下:
+
+```java
+public class Client {
+	
+	public static void main(String[] args) throws Exception {
+		WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+		URI path = new URI("ws://localhost:8080/ws");
+		Session session = container.connectToServer(new Ws(), path);
+		session.addMessageHandler(new javax.websocket.MessageHandler.Whole<String>() {
+			@Override
+			public void onMessage(String message) {
+				System.out.println("Client get message: " + message);
+			}
+		});
+		Thread.sleep(5000);
+	}
+	
+}
+```
+
+1. java websocket-api 客户端代码是注解导向的, Endpoint 类必须加 `@ClientEndpoint` 注解.
+`onOpen()` 方法也必须添加 `@OnOpen` 注解才会生效.
+Endpoint 类使用普通 POJO 类即可.
+2. 由于客户端可以控制每一个连接的创建过程, 可以使用 Endpoint 对象示例作为参数, 这样应该更容易与 spring 集成.
+3. Endpoint 类的最佳实践应该只用于在会话期间保存会话状态.
+4. websocket 客户端不阻塞进程(没有前台线程?), 因此示例程序添加 sleep 避免程序立即退出。
+5. websocket 客户端不依赖 servlet 容器, 普通应用也可以很容易的使用 websocket。
+
+执行上述客户端并没有收到消息, 猜想是执行 `addMessageHandler()` 时已经收完消息了。
+Endpoint 类添加消息处理:
+
+```
+	@javax.websocket.OnMessage
+	public void onMessage(String message) {
+		System.out.println("Endpoint onMessage: " + message);
+	}
+```
+
+这回终于收到消息了, 同时出现如下异常:
+
+```
+Exception in thread "main" java.lang.IllegalStateException: A text message handler has already been configured
+	at org.apache.tomcat.websocket.WsSession.doAddMessageHandler(WsSession.java:252)
+	at org.apache.tomcat.websocket.WsSession.addMessageHandler(WsSession.java:213)
+	at atest.Client.main(Client.java:16)
+```
+
+可知:
+
+1. 要想不遗漏消息, 应在 Endpoint 类上添加消息处理方法(使用注解), 而 `addMessageHandler()` 用于动态添加消息处理器。
+去掉 Endpoint 类上的消息处理, 服务器延时发送消息, 客户端果然也能收到消息。
+或者 websocket 会话应用层维护 ready 状态, 客户端初始化完成再告诉服务端 ready 。
+2. 一种消息类型 (如 String 文本消息) 只能设置一个消息处理器。
+
+spring 也对 websocket 客户端进行了简单封装, 并且复用了 `WebSocketHandler` 接口设计,
+建立连接的核心类是 `WebSocketConnectionManager`,
+示例代码如下:
+
+```java
+public class SpringClient {
+
+	public static void main(String[] args) {
+		SpringApplication app = new SpringApplication(SpringClient.class, SpringWs.class);
+		app.setApplicationContextClass(AnnotationConfigApplicationContext.class);
+		WebSocketConnectionManager conn = app.run(args).getBean(WebSocketConnectionManager.class);
+		conn.start();
+	}
+	
+	@Bean
+	public WebSocketClient webSocketClient() {
+		return new StandardWebSocketClient();
+	}
+	
+	@Bean
+	public WebSocketConnectionManager conn(WebSocketClient client, WebSocketHandler handler) {
+		return new WebSocketConnectionManager(client, handler, "ws://localhost:8080/ws");
+	}
+	
+}
+```
+
+客户端与服务器使用了相同的 `WebSocketHandler`, 运行示例程序后客户端与服务器各自发出并收到一条相同的消息。
+注意这里客户端没有 sleep, 客户端优雅退出前已经收到消息。
+
+spring websocket API 整体感觉比 `javax.websocket-api` 更加简单一致。
+除了少了流式读写接口, 然而这并不重要。
 
