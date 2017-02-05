@@ -414,6 +414,7 @@ public class SpringWsConfig implements WebSocketConfigurer {
 
 websocket 提供了应用层心跳检测, 由 ping/pong 消息组成。
 ping 表示 "你在吗?", pong 表示 "我在!"。
+ping/pong 对应 IP 的 ping 请求和 ping 响应, websocket 不使用请求响应模式, 所以都叫做消息。
 websocket 区分数据消息和控制消息, 因此只监听数据消息是不会收到控制消息的。ping/pong 属于控制消息。
 浏览器通常不支持控制 ping/pong 消息, 对 ping 直接回复 pong, 忽略 pong。
 java websocket-api 和 spring 都对发送 ping/pong 提供了直接支持, 默认忽略 pong。
@@ -507,6 +508,9 @@ public class SpringClient {
 
 客户端与服务器使用了相同的 `WebSocketHandler`, 运行示例程序后客户端与服务器各自发出并收到一条相同的消息。
 注意这里客户端没有 sleep, 客户端优雅退出前已经收到消息。
+
+修改 WebSocketHandler 发送 ping 消息, 打印 pong 消息, 测试发现服务器和客户端都收到一条 pong 消息。
+可见 spring 也对 ping 消息做了处理, 自动回复 pong 消息。
 
 spring websocket API 整体感觉比 `javax.websocket-api` 更加简单一致。
 除了少了流式读写接口, 然而这并不重要。
