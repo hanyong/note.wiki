@@ -50,11 +50,14 @@ hanyong   2772  2340 13 12:31 ?        00:20:59 compiz
 DISPLAY=:0 compiz
 ```
 
-再执行 `mate-terminal`, 果然显示漂亮了很多, 鼠标箭头图形也显示正常了, 也支持 F11 全屏显示了。
+再执行 `mate-terminal`, 果然显示好了很多, 也支持 F11 全屏显示了。
 
 google 了一下有许多可选择的 `x-window-manager`, 参考: https://en.wikipedia.org/wiki/Comparison_of_X_window_managers 。
 尝试了一下 i3-wm (参考: http://i3wm.org/) 和 xfwm4 (参考: https://en.wikipedia.org/wiki/Xfce#Xfwm),
 安装包都很小并且直接执行即可。
+ubuntu 自带的 `compiz`, `mutter` 和新安装的 `i3-wm` 都工作正常, xfwm4 貌似有问题。
+看起来 `mutter` 显示比较好, 启动后即切换 xserver 背景为蓝色并显示鼠标。
+但 `compiz` 用得较熟悉, 可考虑沿用 `compiz`。
 
 之后在宿主机执行 virt-viewer 即可友好的访问 vm 图形桌面了。
 
