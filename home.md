@@ -10,6 +10,7 @@
 
 ## 运维
 
+* 2017-02-19 [kvm 宿主机访问 vm 桌面](kvm-host-access-vm-desktop)
 * 2016-05-28 [docker 化运维方式](docker-operation-pattern)
 * [ubuntu 16.04 快速配置](ubuntu-1604-quick)
 * [ubuntu 12.04 快速配置](ubuntu-1204-quick)
