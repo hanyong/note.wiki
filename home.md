@@ -29,6 +29,7 @@
 
 ## 学习笔记
 
+* 2017-02-26 [calamari 学习](calamari)
 * 2016-04-02 [使用 openvswitch 设置 vlan](2016-04-02-openvswitch-vlan)
 * 2015-12-09 [TERM alternate screen](term-alternate-screen)
 
