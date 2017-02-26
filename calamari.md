@@ -2523,4 +2523,5 @@ class GlobalName(str):
 还有个问题是看不到磁盘空间变化图, 流量器看了下其获取数据是 `total_used`, 
 URL: http://localhost:8000/graphite/render/?format=json-array&target=scale(ceph.cluster.75df7d7c-2645-461e-834a-c838a67155c6.df.total_avail,%201024)&target=scale(ceph.cluster.75df7d7c-2645-461e-834a-c838a67155c6.df.total_used,%201024) ,
 而实际采集的数据是 `total_used_bytes`, 这里前端代码需要做一下修改。
+`romana` 代码从 `master` 切换到 `1.3` 分支就有数据了, 看来 `1.3` 分支的代码要新一些。
 
