@@ -2078,3 +2078,449 @@ AssertionError
 后续看看标准的 diamond ceph 采集能否拿到相同的数据,
 salt 配置 diamond 的逻辑也可以去掉 (或修改为使用 venv 运行?)。
 
+安装 diamond:
+
+```
+python2 -m virtualenv diamond/
+cd diamond/
+bin/pip install --install-option=--prefix=$PWD/ --install-option=--install-lib=$PWD/lib/python2.7/site-packages/ diamond
+cp etc/diamond/diamond.conf{.example,}
+sed -r -e "s#(\s)/usr/#\1/#g ; s#/(etc|var|share)/#$PWD/\1/#g" etc/diamond/diamond.conf -i
+```
+
+修改 graphite 服务器地址和默认采集间隔, 日志级别。
+
+配置:
+
+```
+bin/diamond-setup -c etc/diamond/diamond.conf -C NetworkCollector
+bin/diamond-setup -c etc/diamond/diamond.conf -C CephCollector
+bin/diamond-setup -c etc/diamond/diamond.conf -C CephStatsCollector
+```
+
+开启采集项, 单位使用 `byte`, 其他都使用默认值。
+
+启动 (采集 ceph 数据需要 root 权限):
+
+```
+mkdir -p var/log/diamond
+sudo bin/diamond -c etc/diamond/diamond.conf -f -l --skip-fork
+```
+
+OSD 机器 salt-minion 看到如下日志:
+
+```
+[INFO    ] Executing command ['dpkg-query', '--showformat', '${Status} ${Package} ${Version} ${Architecture}\n', '-W'] in directory '/home/hanyong'
+{'fun_args': [], 'jid': '20170226170612482237', 'return': None, 'success': True, 'schedule': 'ceph.heartbeat', 'pid': 31708, 'fun': 'ceph.heartbeat', 'id': 'han230'}
+[INFO    ] Running scheduled job: ceph.heartbeat
+no valid command found; 10 closest matches:
+rbd cache flush rbd/test
+perfcounters_schema
+perf reset <var>
+perf dump {<logger>} {<counter>}
+perfcounters_dump
+```
+
+为什么会频繁执行 `dpkg-query`, `ceph.heartbeat` 是在哪定义的呢?
+找到 `salt/srv/pillar/schedules.sls` 代码:
+
+```
+schedule:
+  ceph.heartbeat:
+    function: ceph.heartbeat
+    seconds: 10
+    returner: local
+    maxrunning: 1
+```
+
+同时找到文件 `salt/srv/salt/_modules/ceph.py` 中有 `heartbeat()` 函数,
+可知 salt 执行的任务原来是使用 python 定义的。
+
+看了一下 salt-master 配置, 可找到如下配置:
+
+```
+extension_modules: /home/hanyong/workspace/calamari/salt/srv/salt/_modules
+```
+
+salt-minion 上可看到 `ceph.py` 文件出现在两个地方, 但时间和内容一致:
+
+```
+$ sudo find -name ceph.py
+./var/cache/salt/minion/files/base/_modules/ceph.py
+./var/cache/salt/minion/extmods/modules/ceph.py
+```
+
+salt-master 端修改文件, 重启 salt-minion 后可看到两处同时更新。
+不重启 minion 是否能够更新?
+
+查找调用 `dpkg-query` 的地方:
+
+```
+$ grep -Fw dpkg-query -R *
+# ... ...
+venv/lib/python2.7/site-packages/salt/modules/dpkg.py:    cmd = "dpkg-query -W -f='package:" + bin_var + "\\n" \
+venv/lib/python2.7/site-packages/salt/modules/aptpkg.py:    cmd = ['dpkg-query', '--showformat',
+```
+
+原来是在 salt 中定义的。
+
+再跟踪 `heartbeat()` 函数看到:
+
+```
+    # Installed Ceph version (as oppose to per-service running ceph version)
+    ceph_version_str = __salt__['pkg.version']('ceph')  # noqa
+    if ceph_version_str:
+        ceph_version = ceph_version_str
+    else:
+        ceph_version = None
+
+    # For each ceph cluster with an in-quorum mon on this node, interrogate the cluster
+    cluster_heartbeat = {}
+    for fsid, socket_path in mon_sockets.items():
+        try:
+            cluster_handle = rados.Rados(name=RADOS_NAME, clustername=fsid_names[fsid], conffile='')
+            cluster_handle.connect()
+            cluster_heartbeat[fsid] = cluster_status(cluster_handle, fsid_names[fsid])
+        except (rados.Error, MonitoringError):
+            # Something went wrong getting data for this cluster, exclude it from our report
+            pass
+```
+
+应该就是这里导致 salt 调用 `dpkg-query` 查询 ceph 安装版本。
+推测是随后调用 `cluster_status()` 报错, 添加日志:
+
+```
+    import logging as log
+    log.info(['--------------', mon_sockets])
+```
+
+结果发现 `mon_sockets` 为空, 这是 OK 的。
+前面的错误看似 `ceph` 命令行的错误输出, 不一定符合日志的顺序, 可能是更前面发生的错误。
+
+跟踪代码 `service_status()` 并添加日志:
+
+```
+def service_status(socket_path):
+    """
+    Given an admin socket path, learn all we can about that service
+    """
+    try:
+        cluster_name, service_type, service_id = \
+            re.match("^(.+?)-(.+?)\.(.+)\.asok$", os.path.basename(socket_path)).groups()
+    except AttributeError:
+        return None
+
+    log.info(['---------------', socket_path, cluster_name, service_type, service_id,])
+    status = None
+    # Interrogate the service for its FSID
+    if service_type != 'mon':
+        try:
+            fsid = json.loads(admin_socket(socket_path, ['status'], 'json'))['cluster_fsid']
+            log.info(['---------------', " fsid = json.loads(admin_socket(socket_path, ['status'], 'json'))['cluster_fsid'] ", fsid])
+        except AdminSocketError:
+            # older osd/mds daemons don't support 'status'; try our best
+            config = json.loads(admin_socket(socket_path, ['config', 'get', 'fsid'], 'json'))
+            log.info(['---------------', " config = json.loads(admin_socket(socket_path, ['config', 'get', 'fsid'], 'json')) ", config])
+            fsid = config['fsid']
+    else:
+        # For mons, we send some extra info here, because if they're out
+        # of quorum we may not find out from the cluster heartbeats, so
+        # need to use the service heartbeats to detect that.
+        status = json.loads(admin_socket(socket_path, ['mon_status'], 'json'))
+        fsid = status['monmap']['fsid']
+```
+
+从日志看到, 应该时处理 `/var/run/ceph/ceph-client.admin.asok` 时报错。
+
+验证:
+
+```
+$ sudo ceph --admin-daemon /var/run/ceph/ceph-client.admin.asok status                                                            
+no valid command found; 10 closest matches:
+rbd cache flush rbd/test
+perfcounters_schema
+perf reset <var>
+perf dump {<logger>} {<counter>}
+perfcounters_dump
+perf schema
+log flush
+log dump
+objecter_requests
+log reopen
+admin_socket: invalid command
+admin_socket: invalid command
+
+$ sudo ceph --admin-daemon /var/run/ceph/ceph-osd.0.asok status
+{
+    "cluster_fsid": "75df7d7c-2645-461e-834a-c838a67155c6",
+    "osd_fsid": "aa01749f-4e2a-4b98-855d-71d92fae25d7",
+    "whoami": 0,
+    "state": "active",
+    "oldest_map": 1,
+    "newest_map": 7,
+    "num_pgs": 64
+}
+```
+
+修改代码忽略 `client` 类型的 admin socket 即可解决此问题。
+从这段代码也可看到, 从 `mon` admin socket 才能获取到集群信息,
+所以必须在 mon 节点部署 salt-minion calamari 才能探测到 ceph 集群。
+
+calamari manager 页面修改配置, 浏览器看到调用的 API 是 `/api/v2/cluster/75df7d7c-2645-461e-834a-c838a67155c6/osd_config`,
+跟踪代码+日志, 看到其最终调用到 `cthulhu/manager/user_request.py`:
+
+```python
+class RadosRequest(UserRequest):
+    """
+    A user request whose remote operations consist of librados mon commands
+    """
+    def __init__(self, headline, fsid, cluster_name, commands):
+        self._commands = commands
+        super(RadosRequest, self).__init__(headline, fsid, cluster_name)
+
+    def _submit(self, commands=None):
+        if commands is None:
+            commands = self._commands
+
+        self.log.debug("%s._submit: %s/%s/%s" % (self.__class__.__name__,
+                                                 self._minion_id, self._cluster_name, commands))
+
+        client = LocalClient(config.get('cthulhu', 'salt_config_path'))
+        pub_data = client.run_job(self._minion_id, 'ceph.rados_commands',
+                                  [self.fsid, self._cluster_name, commands])
+```
+
+即使用 `salt.client.LocalClient` 远程执行命令。
+此处命令也在上述 `ceph.py` 模块文件中定义。
+
+## ceph 监控数据采集
+
+看 diamond CephCollector 代码, 采集数据可参考文档: http://docs.ceph.com/docs/jewel/dev/perf_counters/ 。
+
+看监控数据:
+
+```
+ceph daemon mon.$HOSTNAME perf dump
+```
+
+看监控数据的含义说明:
+
+```
+ceph daemon mon.$HOSTNAME perf schema
+```
+
+等价于:
+
+```
+ceph --admin-daemon /var/run/ceph/ceph-mon.$HOSTNAME.asok perf dump
+ceph --admin-daemon /var/run/ceph/ceph-mon.$HOSTNAME.asok perf schema
+```
+
+需要对 admin socket 有读写权限。
+简单看了下 `mon` 和 `osd` 的采集数据, 貌似没有 iops 和读写带宽统计(?)。
+
+看了下 diamond CephStatsCollector 是直接对 `ceph -s` 的结果进行解析, 
+简单看了下集群无 IO 时没有对应解析行, 不同情况可能输出单位和输出值也不同, 这个采集感觉不可靠。
+
+ceph status 可以输出 json 格式数据, 但其中貌似也没有 iops 和带宽数据。
+
+```
+ceph status -f json-pretty
+```
+
+参考 vsm 的 ppt: https://01.org/sites/default/files/documentation/03_-_intel_virtual_storage_manager_for_ceph_0.5_in_detail_v2.pptx
+查看其统计数据的相关命令, 找到一条:
+
+```
+$ ceph osd pool stats -f json-pretty
+
+[
+    {
+        "pool_name": "rbd",
+        "pool_id": 0,
+        "recovery": {},
+        "recovery_rate": {},
+        "client_io_rate": {
+            "read_bytes_sec": 409,
+            "write_bytes_sec": 2458,
+            "read_op_per_sec": 0,
+            "write_op_per_sec": 0
+        }
+    }
+]
+```
+
+这个输出包含 IO 数据, 可见 ceph 可用空间在整个集群看, IO 情况却要在 pool 上看 (这样看多 pool 的数据更方便)。
+
+对比 diamond `calamari_rebased_on_v3.5` 分支和 `v4.0.515` 的代码, CephStatsCollector 基本是一样的。
+CephCollector 官方代码是直接采集 `perf dump` 的结果, calamari 在此基础上增加了 `_collect_cluster_stats()`。
+
+看了下其逻辑, 首先只在 mon leader 上采集:
+
+```
+        # We have a mon, see if it is the leader
+        mon_status = self._admin_command(path, ['mon_status'])
+        if mon_status['state'] != 'leader':
+            return
+        fsid = mon_status['monmap']['fsid']
+```
+
+这样即保证数据正确性(?), 又避免多 mon 重复采集。
+
+然后采集:
+
+```
+ceph -f json-pretty pg dump pools
+ceph -f json-pretty pg dump summary
+ceph -f json-pretty df
+```
+
+代码见:
+
+```python
+        # Gather "ceph pg dump pools" and file the stats by pool
+        for pool in self._mon_command(cluster_name, ['pg', 'dump', 'pools']):
+            publish_pool_stats(pool['poolid'], pool['stat_sum'])
+
+        all_pools_stats = self._mon_command(cluster_name, ['pg', 'dump', 'summary'])['pg_stats_sum']['stat_sum']
+        publish_pool_stats('all', all_pools_stats)
+
+        # Gather "ceph df"
+        df = self._mon_command(cluster_name, ['df'])
+        self._publish_cluster_stats(cluster_name, fsid, "df", df['stats'])
+```
+
+看了下 `ceph df` 返回的集群字节数统计与 `ceph daemon mon.$HOSTNAME perf dump` 返回的 `cluster` 段数据是一致的,
+同一数据可通过不同渠道采集。
+
+看 calamari 展示数据缺少读写带宽。
+看 iops 页面渲染请求, 使用的是 `ceph pg dump pools` 的 `num_read`, `num_write` 数据,
+数据请求 URL: http://localhost:8000/graphite/render/?format=json-array&target=ceph.cluster.75df7d7c-2645-461e-834a-c838a67155c6.pool.0.num_read&target=ceph.cluster.75df7d7c-2645-461e-834a-c838a67155c6.pool.0.num_write 。
+
+观察了一下这两个数据, 应该是总值而不是速度(每秒值), 难道 calamari 自动计算差值得到速度(?)。
+看代码这两个值也是作为 `counter` 采集的:
+
+```
+        def publish_pool_stats(pool_id, stats):
+            # Some of these guys we treat as counters, some as gauges
+            delta_fields = ['num_read', 'num_read_kb', 'num_write', 'num_write_kb', 'num_objects_recovered',
+                            'num_bytes_recovered', 'num_keys_recovered']
+            for k, v in stats.items():
+                self._publish_cluster_stats(cluster_name, fsid, "pool.{0}".format(pool_id), {k: v},
+                                            counter=k in delta_fields)
+```
+
+同时采集到的还有 `num_read_kb` 和 `num_write_kb`, 这应该是读写数据大小, 这么说 calamari 应该也可以计算带宽(?)。
+之后看到 diamond 的代码, 自动计算差值是 diamond 做的, 见 `diamond/collector.py`:
+
+```
+    def publish_counter(self, name, value, precision=0, max_value=0,
+                        time_delta=True, interval=None, allow_negative=False,
+                        instance=None):
+        raw_value = value
+        value = self.derivative(name, value, max_value=max_value,
+                                time_delta=time_delta, interval=interval,
+                                allow_negative=allow_negative,
+                                instance=instance)
+        return self.publish(name, value, raw_value=raw_value,
+                            precision=precision, metric_type='COUNTER',
+                            instance=instance)
+```
+
+最后, diamond 采集数据默认都是保存到 `servers.$HOSTNAME.` 下,
+calamari 是怎样保存到 `ceph.` 下的呢?
+从代码看, 只是自定义了一个 `GlobalName` 类型并做了一次封装:
+
+```
+class GlobalName(str):
+    pass
+
+# ... ...
+
+    def _publish_cluster_stats(self, cluster_name, fsid, prefix, stats, counter=False):
+        """
+        Given a stats dictionary, publish under the cluster path (respecting
+        short_names and cluster_prefix)
+        """
+
+        for stat_name, stat_value in flatten_dictionary(
+            stats,
+            path=[self._cluster_id_prefix(cluster_name, fsid), prefix]
+        ):
+            stat_name = _PATH_SEP.join(stat_name)
+            name = GlobalName(stat_name)
+            if counter:
+                self.publish_counter(name, stat_value)
+            else:
+                self.publish_gauge(name, stat_value)
+```
+
+看 diamond 获取拼接 metric path 的代码 `diamond/collector.py`,
+并未找到 `calamari` 自定义的这个 `GlobalName` 有什么卵用, 不再深究。
+同时看这段代码逻辑, 自定义全局采集项的正确方式是配置 `instance_prefix` (如 `ceph.cluster`),
+并传入非 `None` instance (如 `fsid`)。
+查看 diamond `v4.0.515` 分支代码, 还是类似的逻辑, 代码如下:
+
+```
+    def get_metric_path(self, name, instance=None):
+        """
+        Get metric path.
+        Instance indicates that this is a metric for a
+            virtual machine and should have a different
+            root prefix.
+        """
+        if 'path' in self.config:
+            path = self.config['path']
+        else:
+            path = self.__class__.__name__
+
+        if instance is not None:
+            if 'instance_prefix' in self.config:
+                prefix = self.config['instance_prefix']
+            else:
+                prefix = 'instances'
+            if path == '.':
+                return '.'.join([prefix, instance, name])
+            else:
+                return '.'.join([prefix, instance, path, name])
+
+        if 'path_prefix' in self.config:
+            prefix = self.config['path_prefix']
+        else:
+            prefix = 'systems'
+
+        if 'path_suffix' in self.config:
+            suffix = self.config['path_suffix']
+        else:
+            suffix = None
+
+        hostname = get_hostname(self.config)
+        if hostname is not None:
+            if prefix:
+                prefix = ".".join((prefix, hostname))
+            else:
+                prefix = hostname
+
+        # if there is a suffix, add after the hostname
+        if suffix:
+            prefix = '.'.join((prefix, suffix))
+
+        is_path_invalid = path == '.' or not path
+
+        if is_path_invalid and prefix:
+            return '.'.join([prefix, name])
+        elif prefix:
+            return '.'.join([prefix, path, name])
+        elif is_path_invalid:
+            return name
+        else:
+            return '.'.join([path, name])
+```
+
+至此 calamari 对 diamond 的定制分析完毕。
+我们可以将这些采集提取到一个新的 `CephClusterCollector`。
+
+还有个问题是看不到磁盘空间变化图, 流量器看了下其获取数据是 `total_used`, 
+URL: http://localhost:8000/graphite/render/?format=json-array&target=scale(ceph.cluster.75df7d7c-2645-461e-834a-c838a67155c6.df.total_avail,%201024)&target=scale(ceph.cluster.75df7d7c-2645-461e-834a-c838a67155c6.df.total_used,%201024) ,
+而实际采集的数据是 `total_used_bytes`, 这里前端代码需要做一下修改。
+
