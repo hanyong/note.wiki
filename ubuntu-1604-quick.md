@@ -68,6 +68,8 @@ sudo usermod -a -G 4,24,27,30,46,113,129 observer.hany
 sudo chfn -o umask=0002 observer.hany
 ```
 
+合上笔记本时不要休眠, 参考: http://askubuntu.com/questions/15520/how-can-i-tell-ubuntu-to-do-nothing-when-i-close-my-laptop-lid
+
 ## 修改默认配置
 
 参考: http://askubuntu.com/questions/214168/default-gconf-and-dconf-for-all-users (未测试)
