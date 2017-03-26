@@ -23,10 +23,65 @@ menuentry 'netboot1604' {
 
 preseed
 
-``
+```
 tasksel tasksel/first multiselect standard, ubuntu-mate-desktop
 d-i pkgsel/include string openssh-server vim curl debconf-utils aptitude tmux
-``
+```
+
+联想 yoga 笔记本尝试网络安装时, wifi 和 usb 网卡都未能连上网络, 看了一下缺少 usb 网卡驱动。
+尝试从移动设备加载驱动, 拷贝驱动到 U 盘, 也未能加载。
+网上找到这篇帖子: http://askubuntu.com/questions/6499/provide-driver-on-removable-media-during-installation 。
+按帖子说明, 可在安装程序启动后切换到 shell, 拷贝驱动到系统目录 `/lib/modules/$(uname -r)/` 下手动加载。
+安装程序实际也启动了一个 mini linux 系统, 可先在已有系统安装相同版本的完整内核, 找到对应内核模块拷贝出来。
+
+如拷贝 usb 网卡驱动 `ax88179`:
+
+```
+$ cd /lib/modules/4.10.0-14-generic
+$ find kernel/ -name 'ax88179*'
+kernel/drivers/net/usb/ax88179_178a.ko
+$ grep -F $(find kernel/ -name 'ax88179*'): modules.dep
+kernel/drivers/net/usb/ax88179_178a.ko: kernel/drivers/net/usb/usbnet.ko kernel/drivers/net/mii.ko
+
+$ mkdir -p /media/$USER/usb/$PWD/
+$ rsync -rtvi $( grep -F $(find kernel/ -name 'ax88179*'): modules.dep | tr : ' ' ) -R /media/$USER/usb/$PWD/
+```
+
+如何查看设备对应的内核模块, 
+可参考 http://askubuntu.com/questions/216110/how-do-i-find-what-kernel-module-is-behind-a-network-interface
+或 http://askubuntu.com/questions/31618/how-can-i-find-my-hardware-details 。
+先使用 `ip link` 查看网卡名, 然后使用 `lshw`, `lspci` 命令查看对应的内核模块。
+
+```
+$ ip link
+# ... ...
+4: enx000ec6c89508: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc pfifo_fast state DOWN mode DEFAULT group default qlen 1000
+    link/ether 00:0e:c6:c8:95:08 brd ff:ff:ff:ff:ff:ff
+
+$ lshw | grep -Fw enx000ec6c89508 -A 20
+WARNING: you should run this program as super-user.
+       logical name: enx000ec6c89508
+       serial: 00:0e:c6:c8:95:08
+       size: 10Mbit/s
+WARNING: output may be incomplete or inaccurate, you should run this program as super-user.
+       capacity: 1Gbit/s
+       capabilities: ethernet physical tp mii 10bt 10bt-fd 100bt 100bt-fd 1000bt 1000bt-fd autonegotiation
+       configuration: autonegotiation=on broadcast=yes driver=ax88179_178a duplex=half link=no multicast=yes port=MII speed=10Mbit/s
+```
+
+如上看到 `driver=ax88179_178a` 即为对应的内核模块。
+启动安装程序后, 拷贝内核模块到系统目录, 并执行 `depmod`, `modprobe` 安装内核模块。
+
+```
+mkdir /media/usb
+mount /dev/sda1 /media/usb/
+cp -r /media/usb/lib /
+depmod
+modprobe ax88179_178a
+```
+
+注意: 需要加载 `ahci` 内核模块后才能看到本地磁盘, 安装程序初始状态连这个模块也没安装, 所以看不到本地磁盘, 这里 `/dev/sda1` 是 U 盘。
+`depmod` 是更新内核模块的依赖关系, `modprobe` 从系统目录安装内核模块。
 
 ## 全局配置
 
