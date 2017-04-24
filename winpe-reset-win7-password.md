@@ -6,7 +6,7 @@
 2. 下载 [UltraISO_9.6.5.3237_green_cn_DownG.com.rar](http://a.oolap.com/windows/UltraISO_9.6.5.3237_green_cn_DownG.com.rar) 和
 [Win10PE_x64.iso](http://a.oolap.com/windows/Win10PE_x64.iso) (617M, 需要下载很长时间)。
 
-3. 解压 `UltraISO_9.6.5.3237_green_cn_DownG.com.rar`, 运行里面的 `UltraISO`,
+3. 解压 `UltraISO_9.6.5.3237_green_cn_DownG.com.rar`, 运行 `UltraISO`,
 打开下载的 `Win10PE_x64.iso` 文件。
 
     ![](winpe-reset-win7-password/1-open-iso.jpg)
