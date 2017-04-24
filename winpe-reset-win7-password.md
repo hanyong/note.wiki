@@ -13,7 +13,7 @@
 
 4. U 盘插到电脑上。点 "启动" 菜单, 选择 "写入硬盘映像..."。
 
-    ![](winpe-reset-win7-password/1-select-write.jpg)
+    ![](winpe-reset-win7-password/2-select-write.jpg)
 
 5. "硬盘驱动器" 选择 U 盘, "写入方式" 选择 "USB-HDD+ v2", 点击 "写入"。弹出确定继续操作, 点击 "是"。
 
