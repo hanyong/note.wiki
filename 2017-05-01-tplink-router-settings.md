@@ -22,7 +22,7 @@ PC 等网络设备连接上路由器 LAN 端后, 访问 http://tplogin.cn/ 时�
 
 ![](2017-05-01-tplink-router-settings/02-tplink-settings-wlan.png)
 
-另外该路由器有两个功能引起了我的注意, "无线桥接" 和 "DDNS"。
+该路由器有两个功能引起了我的注意, "无线桥接" 和 "DDNS"。
 
 ![](2017-05-01-tplink-router-settings/02-tplink-app.png)
 
