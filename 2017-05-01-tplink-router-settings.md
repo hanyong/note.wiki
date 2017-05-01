@@ -10,7 +10,7 @@ TP-LINK WDR6500 路由器设置笔记
 
 稍加摸索得知此路由器设计的目标应用场景如下:
 
-![](2017-05-01-tplink-router-settings/01-tplink-router)
+![](2017-05-01-tplink-router-settings/01-tplink-router.png)
 
 路由器内部有外网 WAN 和内网 LAN 两个端口, 内网设备 (包括 wifi 和有线连接) 通过 NAT 访问外网资源。
 
@@ -42,7 +42,7 @@ HG8240 在 WAN 设置取消绑定 LAN 端口, LAN 设置取消选择 LAN 端口,
 
 一个想法是拉一根网线将两个 LAN 打通, WDR6500 做主路由器, HG8240 做从交换机。
 
-![](2017-05-01-tplink-router-settings/05-tplink-wan-lan.png)
+![06-tplink-wan-lan.png](2017-05-01-tplink-router-settings/06-tplink-wan-lan.png)
 
 由于 HG8240 在客厅, WDR6500 在卧室, 这样卧室就需要拉两根网线到 HG8240, 一根 WAN 入口, 一根 LAN 出口。
 可是卧室却只能接通一根网线, 要么再拉一根网线爬墙进来, 这样就把房间搞得很乱很不方便。
