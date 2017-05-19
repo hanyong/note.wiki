@@ -3,6 +3,7 @@
 
 ## 电脑使用
 
+* 2017-05-19 [firefox](firefox)
 * [ubuntu 访问局域网机器](2015-03-22-ubuntu-access-lan)
 * 2016-05-12 [bash 小技巧](bash-knack)
 * 2016-04-25 [ubuntu samba 配置](ubuntu-samba)
