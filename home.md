@@ -11,6 +11,7 @@
 
 ## 运维
 
+* 2017-07-03 [win10 快速设置](win10-quick)
 * 2017-05-01 [TP-LINK WDR6500 路由器设置笔记](2017-05-01-tplink-router-settings)
 * 2017-04-25 [使用 WinPE 重置 win7 密码](winpe-reset-win7-password)
 * 2017-02-19 [kvm 宿主机访问 vm 桌面](kvm-host-access-vm-desktop)
