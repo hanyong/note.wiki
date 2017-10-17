@@ -83,6 +83,24 @@ sudo smbpasswd -a $USER
 则 linux 用户登录时会自动同步用户名和密码到 samba 服务。
 但 ubuntu 16.04 下貌似没这个软件包了, 那就手动使用 smbpasswd 命令操作一下吧。
 
+samba 在 Linux 文件系统上提供 windows 网络文件系统（CIFS）（而不是专门提供 CIFS），从而实现 windows 可以共享访问 Linux 文件系统。
+所以这套文件系统有两个视角，一个是从 windows 的角度看，一个是从 Linux 的角度看。
+
+搭建/使用这套文件系统有以下事项需要关注：
+
+1. 访问网络文件系统用户认证。使用用户名密码登录，samba 使用用户名将登录用户和 Linux 用户关联起来。
+
+2. 文件大小写。windows 不区分大小写，Linux 区分大小写。samba 默认配置是保留大小写但不区分大小写。
+所以如果一个文件夹下有两个名字相同大小写不同的文件夹，Linux 访问正常，windows 访问就会混乱，应避免这种用法。
+
+3. 文件属性和权限。dos/windows 下有 R/S/H 等属性（参考 attrib 命令），Linux 下有 user/group/other rwx 标志位。
+samba 默认将一些属性（如 readonly）和标志位映射起来，没有映射的就不支持。
+samba 也支持配置将这些属性存储到 Linux 文件系统的 `user_xattr`，默认没有打开。
+默认没有映射 System 属性（参考 `man smb.conf` 中 `map system` 一节），
+而 Cygwin 默认 symlink 依赖此属性（参考 https://cygwin.com/cygwin-ug-net/using.html#pathnames-symlinks )，
+导致 samba 共享上的 Cygwin 不能正常工作。
+解决办法是打开映射（推荐？）或使用 `user_xattr` 存储 dos 属性。
+
 参考:
 
 * https://launchpad.net/ubuntu/xenial/amd64/libpam-smbpass/
