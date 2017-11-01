@@ -50,7 +50,7 @@ find -maxdepth 1 -name . -o -name .git -o -name vendor -o -print
 >一个稍微简化的方法是:
 
 >```
-ls -A | grep -Fv -e .git -e vendor
+ls -A | grep -Fwv -e .git -e vendor
 ```
 
 >但当这样会使局部匹配的文件也被排除.
@@ -68,6 +68,13 @@ for e in "${@}" ; do
 done
 a=( "${a[@]}" -o -print )
 exec "${a[@]}"
+```
+
+ls 命令原生支持 `--hide` 选项，但只在列出目录子项时生效，与 `-a`, `-A` 使用时无效，对参数输入项无效。
+
+```
+       --hide=PATTERN
+              do not list implied entries matching shell PATTERN (overridden by -a or -A)
 ```
 
 ## 打印调试信息
