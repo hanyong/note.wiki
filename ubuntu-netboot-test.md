@@ -345,6 +345,126 @@ Netboot directory for x86_64-efi created. Configure your DHCP server to point to
 
 物理机使用 UEFI 网络启动成功，可见虚拟机启动失败应该是虚拟机 UEFI 固件的问题。
 
+看了下 ubuntu 16.04 仓库的 ovmf 版本是 `20160408`，在 ubuntu 17.10 的仓库上可以找到更新版本 `20170911`，但安装此新版本后还是问题依旧。
+
+```
+$ sudo aptitude versions ovmf
+软件包 ovmf：                     
+i   0~20160408.ffea0a2c-2                                                   xenial                                              500 
+p   0~20170911.5dfba97c-1                                                   artful                                              500 
+```
+
+注意到虚拟机启动时有显示一个 iPXE 的版本号 `iPXE 1.0.0+git-20150424.a25a16d-1ubuntu1`。
+看了下果然 iPXE 是另一个独立的软件包。
+
+```
+$ dpkg -l '*pxe*'
+期望状态=未知(u)/安装(i)/删除(r)/清除(p)/保持(h)
+| 状态=未安装(n)/已安装(i)/仅存配置(c)/仅解压缩(U)/配置失败(F)/不完全安装(H)/触发器等待(W)/触发器未决(T)
+|/ 错误?=(无)/须重装(R) (状态，错误：大写=故障)
+||/ 名称                        版本               体系结构：         描述
++++-===========================-==================-==================-===========================================================
+ii  ipxe-qemu                   1.0.0+git-20150424 all                PXE boot firmware - ROM images for qemu
+un  pxelinux                    <无>               <无>               (无可用描述)
+
+$ sudo aptitude show ipxe-qemu
+软件包： ipxe-qemu               
+状态: 已安装
+自动安装: 是
+Multi-Arch: foreign
+版本号： 1.0.0+git-20150424.a25a16d-1ubuntu1
+优先级： 可选
+部分： admin
+维护者： Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+体系： all
+未压缩尺寸： 2,086 k
+提供: ipxe-qemu:i386 (= 1.0.0+git-20150424.a25a16d-1ubuntu1)
+描述： PXE boot firmware - ROM images for qemu
+ iPXE is network boot firmware.  It supports a variety of network cards, including some wireless cards, and variety of network
+ protocols (traditional DHCP, BOOTP and TFTP and also HTTP, iSCSI, SAN via FCoE and Infiniband). It supports scripting. 
+ 
+ It is possible to use iPXE as a PXE ROM in the network card or to chainload it from other boot methods. 
+ 
+ This package provides boot code for the qemu emulated network cards in as boot ROMs.
+主页： http://ipxe.org/
+```
+
+看了下 ubuntu 17.10 上也有其新版本: https://launchpad.net/ubuntu/artful/amd64/ipxe-qemu 。
+还好这些包都没有依赖，但是安装新版本后好像还是不行，`really20150424` 什么意思，还是旧版吗？
+
+```
+$ sudo aptitude versions ipxe-qemu
+软件包 ipxe-qemu：                     
+p A 1.0.0+git-20150424.a25a16d-1ubuntu1                                     xenial                                              500 
+i A 1.0.0+git-20161027.b991c67+really20150424.a25a16d-1ubuntu2              artful                                              500 
+```
+
+看了下 `ipxe-qemu` 保护了若干网卡的文件:
+
+```
+$ dpkg -L ipxe-qemu
+/.
+/usr
+/usr/lib
+/usr/lib/ipxe
+/usr/lib/ipxe/qemu
+/usr/lib/ipxe/qemu/efi-e1000.rom
+/usr/lib/ipxe/qemu/efi-eepro100.rom
+/usr/lib/ipxe/qemu/efi-ne2k_pci.rom
+/usr/lib/ipxe/qemu/efi-pcnet.rom
+/usr/lib/ipxe/qemu/efi-rtl8139.rom
+/usr/lib/ipxe/qemu/efi-virtio.rom
+/usr/lib/ipxe/qemu/pxe-e1000.rom
+/usr/lib/ipxe/qemu/pxe-eepro100.rom
+/usr/lib/ipxe/qemu/pxe-ne2k_isa.rom
+/usr/lib/ipxe/qemu/pxe-ne2k_pci.rom
+/usr/lib/ipxe/qemu/pxe-pcnet.rom
+/usr/lib/ipxe/qemu/pxe-rtl8139.rom
+/usr/lib/ipxe/qemu/pxe-virtio.rom
+# ... ...
+```
+
+尝试换了一个网卡类型 `rtl8139`，还是不行。
+
+看了下 iPXE 官网下载页面，可以尝试自己构建。iPXE git 很慢，可从 github 仓库拉代码。
+
+```
+sudo aptitude install gcc binutils make perl liblzma-dev mtools
+git clone git@github.com:ipxe/ipxe.git
+cd ipxe/src
+make bin-x86_64-efi/ipxe.efi
+```
+
+构建 `virtio.efirom` 失败，但构建 `ipxe.efi` 和 `rtl8139.efirom` 都可以成功。
+
+```
+$ make bin-x86_64-efi/virtio.efirom -j8
+# ... ...
+  [VERSION] bin-x86_64-efi/version.virtio.efidrv.o
+  [AR] bin-x86_64-efi/blib.a
+ar: 正在创建 bin-x86_64-efi/blib.a
+  [LD] bin-x86_64-efi/virtio.efidrv.tmp
+--defsym:2：未定义的符号‘obj_virtio’在表达式中被引用
+Makefile.housekeeping:1179: recipe for target 'bin-x86_64-efi/virtio.efidrv.tmp' failed
+make: *** [bin-x86_64-efi/virtio.efidrv.tmp] Error 1
+rm bin-x86_64-efi/version.virtio.efidrv.o
+
+$ make bin-x86_64-efi/ipxe.efi -j8
+  [VERSION] bin-x86_64-efi/version.ipxe.efi.o
+  [LD] bin-x86_64-efi/ipxe.efi.tmp
+  [FINISH] bin-x86_64-efi/ipxe.efi
+rm bin-x86_64-efi/version.ipxe.efi.o
+
+$ make bin-x86_64-efi/rtl8139.efirom -j8
+  [VERSION] bin-x86_64-efi/version.rtl8139.efidrv.o
+  [LD] bin-x86_64-efi/rtl8139.efidrv.tmp
+  [FINISH] bin-x86_64-efi/rtl8139.efidrv
+  [FINISH] bin-x86_64-efi/rtl8139.efirom
+rm bin-x86_64-efi/rtl8139.efidrv bin-x86_64-efi/version.rtl8139.efidrv.o
+```
+
+直接用新编译的 rom 替换系统安装的 rom，重启虚拟机可看到 iPXE 版本变了，然而 grub 访问 tftp 还是不行。
+
 ## 网络启动 LiveCD
 
 参考: https://wiki.ubuntu.com/LiveCDNetboot
