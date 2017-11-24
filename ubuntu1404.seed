@@ -384,7 +384,7 @@ d-i apt-setup/services-select multiselect
 
 ## B.4.10. Package selection
 
-# standard 
+# basic standard 
 # ubuntu-desktop kubuntu-desktop edubuntu-desktop xubuntu-desktop ubuntukylin-desktop
 # dns-server lamp-server
 # --- 貌似在 vmlinuz 参数设置无效, 只能在 preseed 文件设置
