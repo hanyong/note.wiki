@@ -1,25 +1,27 @@
-spring boot: java web 开发进化史
+Java Spring Web 开发进化史
 ===
 
-web 开发哪家强, 牧童遥指 java servlet。
-java servlet 容器包装了 http 连接, 请求解析, 响应构造等内容,
-开发者只需要实现一个 servlet 方法, 可能只有几行代码, 即可提供一个 http 服务。
+Web 开发哪家强, 牧童遥指 Java Servlet。
 
-大概从 2007 年开始接触 java 和 spring, 算起来已有 10 年之久。
-那时候 spring 还是 `2.0`, `2.5` 版本, maven 也还没有出现。
-那时候学习的技术栈, 却一直用了很多年。
-最近重温了一下 spring, 才发现这几年来 spring 也有许多突飞猛进的变化。
-本文尝试从传统 java servlet 开发讲起, 梳理这些年 java web 开发技术的演变和进步。
+Servlet 容器实现了 HTTP 连接管理，请求解析，响应构造等逻辑，
+开发者只需要实现一个 Servlet 方法，可能只有几行代码，即可提供一个 HTTP 服务。
 
+大学时开始接触 Java Servlet 和 Spring，算起来已有 10 年。
+那时候的学习经验和技术栈，却一直用到现在。
+那时候 Spring 还是 `2.0/2.5` 版本，Maven 还没有出现。
+这些年来 Java 和 Spring 都有了许多长足的进步，[Vert.x](http://vertx.io/) 等新框架也开始流行。
+理解这些技术的思想和设计，可以帮助我们设计开发优秀的程序，做出正确决策。
+本文尝试从传统的 Java Servlet 开发讲起，梳理这些年 Java Spring Web 开发的演变和进步，也是对自我学习的梳理和重温。
 本文示例代码 [java-web-dev](https://github.com/hanyong/java-web-dev)。
-为了跟随潮流, 示例代码使用了较新版本的软件包及 maven 编译, 但所展现的技术实现是不变的。
 
-## java servlet 快速开发
+## Java Servlet 快速开发
 
-java servlet 是 JavaEE 的一部分, 是要拿来卖钱的商业产品。
-好在开源社区也有成熟流行的 servlet 容器实现, 如 tomcat 和 jetty。
+Java Servlet 是 JavaEE 的一部分, 是拿来卖钱的商业产品。
+也有许多成熟流行的免费开源实现，如 tomcat， jetty 等。
 
-前面我们说提供一个 http 服务只需要写一个 servlet 方法, 示例如下。
+如前面所说，Servlet 容器实现了 HTTP 连接管理，请求解析，响应构造等逻辑，
+真正的 HTTP 请求处理逻辑定义为 Servlet 接口，即 `javax.servlet-api`，由应用开发者实现。
+如一个最简单的 HTTP 服务只需要实现 `HttpServlet` 的 `doGet()` 方法即可。
 
 ```java
 public class HelloServlet extends HttpServlet {
@@ -28,22 +30,41 @@ public class HelloServlet extends HttpServlet {
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-		PrintWriter out = resp.getWriter();
 		String name = req.getParameter("name");
-		out.printf("Hello %s!\n", name);
+		resp.setContentType("text/plain");
+		PrintWriter out = resp.getWriter();
+		out.printf("Hello Servlet %s\n", name);
 	}
 	
 }
 ```
 
-servlet 也采用了面向接口编程的设计, `servlet-api` 提供了面向用户的接口和基础类, 
-如 `HttpServlet`, `HttpServletRequest`, `HttpServletResponse` 等。
-开发者只需要依赖 `servlet-api` 即可开始开发, 不需要依赖具体容器实现。
-`HttpServlet` 包含多个方法, 对应不同的 http 方法, 如 GET, POST 等, 默认实现为返回错误。
-如果希望 GET, POST 返回相同的结果, 提供一个公共方法让两者直接调用即可, JSP 即是这样做的。
+* Java Servlet 也采用了面向接口编程的设计，通过 Servlet API 将应用与容器解耦，
+应用开发时只需要依赖 `javax.servlet-api`，不需要依赖具体容器。
+* `HttpServlet` 包含多个方法, 对应不同的 HTTP 方法, 如 GET, POST 等, 默认实现为返回错误。
+如果希望 GET, POST 返回相同的结果, 可提供一个公共方法让两者直接调用, JSP 即是这样做的。
+* Servlet 方法（如 `doGet()`）返回后 Servlet 容器会自动构造响应返回给客户端。
+不需要调 `out.flush()`，其表示立即将当前响应发送到客户端，将导致使用 chunked 传输编码。
 
-servlet 如何与 servlet 容器对应起来呢?
-每个 webapp 有一个配置文件 `web.xml`, 示例配置如下。
+一个 Java webapp 可打包为一个文件夹（或 war 包），结构如下：
+
+```
+webapp/
+├── WEB-INF/
+│   ├── classes/
+│   ├── lib/
+│   └── web.xml
+└── index.html
+```
+
+* 这个文件夹下的文件通常被作为静态资源访问（tomcat 下把应用根目录叫做 `docBase`）。
+* `WEB-INF` 是个特殊的目录, 不会被作为静态资源访问，这个目录下通常包含应用配置（`web.xml`及其他配置），类（`classes`）和依赖库（`lib`）等文件。
+`javax.servlet-api` 等依赖库由容器提供，不需要打包到应用，Maven 中使用 `provided` scope 识别。
+* `web.xml` 是 Java webapp 的核心配置文件，在传统 Java webapp 中是必不可少的，用于配置应用 Listener，Servlet，Filter 等。
+* Maven 项目默认使用 `src/main/webapp` 作为应用根目录，保存应用静态资源和配置等。
+打包应用时只需要在此目录（Maven 将其拷贝到打包目录）下添加类和依赖库即可。
+
+`web.xml` 示例配置如下：
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -62,32 +83,38 @@ servlet 如何与 servlet 容器对应起来呢?
 </web-app>
 ```
 
-如上配置表示创建一个名为 `hello` 的 servlet, 访问 URL `/hello` 的请求映射到此 servlet 。
+* 该配置创建了一个名为 `hello` 的 Servlet, 映射访问 URL `/hello` 的请求由此 Servlet 处理。
 
->`url-pattern` 只支持 4 种匹配模式:
->
->0. 前缀匹配, 如 `/api/*`.
->0. 扩展名匹配, 如 `*.do`.
->0. 默认匹配 `/`, 即其他映射都不匹配时匹配此映射.
->0. 否则为精确匹配。注意精确匹配必需包含前缀 `/`。
->
->由此可知, 无法实现精确匹配根路径 `/`, 会被识别为默认匹配。
+* Servlet 通常是单例，可使用 `<init-param>` 进行简单 `name`/`value` 对配置，`Servlet.init(ServletConfig config)` 方法可获取配置。
 
-至此第一个 java web 应用开发完毕, 完整代码见示例代码 tag `v1-servlet`。
+* `url-pattern` 只支持 4 种匹配模式:
 
-如何部署呢?
-一个 webapp 可打包为一个应用目录, 或一个 war 包, 内部结构完全相同。
-应用目录下的文件通常被作为静态资源访问, 但 `WEB-INF` 是个特殊的目录, 这个目录禁止被作为静态资源访问。
-`web.xml` 配置文件即位于 `WEB-INF` 下, servlet class 等文件位于 `WEB-INF/classes` 目录下, 依赖库位于 `WEB-INF/lib` 目录下。
-为了灵活性和共享节约资源, servlet 容器被设计为可部署多个 webapp。
-一个应用对应一个 ServletContext, 通过不同的 URL 前缀访问, 叫做 `context path`。
-以 tomcat 为例, `webapps` 目录下一个子目录或 war 包即为一个应用, 
-目录或 war 包名即为 `context path`。
-如果希望直接以根路径访问, 则使用特殊名字 `ROOT` 命名。
-上文提到的 servlet 映射路径, 如 `/hello`, 实际上是 `context path` 下的路径, 而不是 URL 根目录下的路径。
-将 tomcat `webapps` 目录清空, 将应用打包文件夹拷贝到 `webapps` 目录下命名为 `ROOT`, 启动 tomcat 即完成应用部署。
-传统部署需要先打包应用, 但线上应用部署频率不高, 长久以来都在采用这种方式部署。
-开发测试环境需要频繁修改代码重新部署时, 就显得极为不方便。
+	0. 前缀匹配, 如 `/api/*`.
+	0. 扩展名匹配, 如 `*.do`.
+	0. 默认匹配 `/`, 即其他映射都不匹配时匹配此映射.
+	0. 否则为精确匹配。注意精确匹配必需包含前缀 `/`。
+
+	由此可知, 无法实现精确匹配根路径 `/`, 会被识别为默认匹配。
+
+早期计算机资源十分珍贵，为了灵活性和共享节约资源，Servlet 容器被设计为可部署多个 webapp。
+一个 webapp 对应一个 ServletContext, 通过不同的 URL 前缀（叫做 `context path`）访问。
+如 tomcat `webapps` 目录下一个子目录或 war 包即为一个应用，
+目录或 war 包名即为 `context path`，特殊命名 `ROOT` 表示直接以根路径访问。
+
+打包应用，拷贝到 tomcat `webapps` 目录下命名为 `ROOT`，启动 tomcat，tomcat 即自动完成应用部署。
+
+测试应用结果如下：
+
+```
+$ curl localhost:8080/hello
+Hello Servlet null
+
+$ curl localhost:8080/hello?name=java
+Hello Servlet java
+```
+
+这是传统的部署 webapp 方式，需要先打包应用，但线上应用部署频率不高，长久以来都在采用这种方式部署。
+开发测试环境需要频繁修改代码重新部署时，就显得极为不方便了。
 
 ## 嵌入式 tomcat
 
