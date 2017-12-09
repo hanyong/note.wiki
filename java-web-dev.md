@@ -2,17 +2,16 @@ Java Spring Web 开发进化史
 ===
 
 Web 开发哪家强, 牧童遥指 Java Servlet。
-
 Servlet 容器实现了 HTTP 连接管理，请求解析，响应构造等逻辑，
 开发者只需要实现一个 Servlet 方法，可能只有几行代码，即可提供一个 HTTP 服务。
 
 大学时开始接触 Java Servlet 和 Spring，算起来已有 10 年。
 那时候的学习经验和技术栈，却一直用到现在。
 那时候 Spring 还是 `2.0/2.5` 版本，Maven 还没有出现。
-这些年来 Java 和 Spring 都有了许多长足的进步，[Vert.x](http://vertx.io/) 等新框架也开始流行。
-理解这些技术的思想和设计，可以帮助我们设计开发优秀的程序，做出正确决策。
+这些年来 Java 和 Spring 有了许多长足的进步，[Vert.x](http://vertx.io/) 等新框架也开始流行。
+理解这些技术的思想和设计，可以帮助我们开发优秀的程序，做出正确决策。
 本文尝试从传统的 Java Servlet 开发讲起，梳理这些年 Java Spring Web 开发的演变和进步，也是对自我学习的梳理和重温。
-本文示例代码 [java-web-dev](https://github.com/hanyong/java-web-dev)。
+本文示例代码在 github 上 [java-web-dev](https://github.com/hanyong/java-web-dev)。
 
 ## Java Servlet 快速开发
 
@@ -89,12 +88,12 @@ webapp/
 
 * `url-pattern` 只支持 4 种匹配模式:
 
-	0. 前缀匹配, 如 `/api/*`.
+	0. 路径前缀匹配, 如 `/api/*`.
 	0. 扩展名匹配, 如 `*.do`.
 	0. 默认匹配 `/`, 即其他映射都不匹配时匹配此映射.
 	0. 否则为精确匹配。注意精确匹配必需包含前缀 `/`。
 
-	由此可知, 无法实现精确匹配根路径 `/`, 会被识别为默认匹配。
+	由此可知, 无法实现精确匹配根路径 `/`, 会被识别为默认匹配。可使用 `<welcome-file-list>` 配置根路径默认访问的页面。
 
 早期计算机资源十分珍贵，为了灵活性和共享节约资源，Servlet 容器被设计为可部署多个 webapp。
 一个 webapp 对应一个 ServletContext, 通过不同的 URL 前缀（叫做 `context path`）访问。
