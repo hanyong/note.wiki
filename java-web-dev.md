@@ -88,9 +88,9 @@ webapp/
 
 * `url-pattern` 只支持 4 种匹配模式:
 
-	0. 路径前缀匹配, 如 `/api/*`.
-	0. 扩展名匹配, 如 `*.do`.
-	0. 默认匹配 `/`, 即其他映射都不匹配时匹配此映射.
+	0. 路径前缀匹配, 如 `/api/*`。
+	0. 扩展名匹配, 如 `*.do`。
+	0. 默认（备选）匹配 `/`, 其他映射都不匹配时匹配此映射。注意与 `/*` 不一样，其为前缀匹配，表示匹配全部。
 	0. 否则为精确匹配。注意精确匹配必需包含前缀 `/`。
 
 * 由此可知, 无法实现精确匹配根路径，`/` 会被识别为默认匹配。可使用 `<welcome-file-list>` 配置根路径默认访问的页面。
@@ -279,6 +279,10 @@ out.print(value);
 	* 删除 JSP 标记产生的空白。默认不删除，这样这段 JSP 前两行就会产生两个空行。
 经测试这个配置会删除标记后面的空白，但不影响标记前的空白。
 这个配置主要是为了减少输出和优化输出内容的排版。
+* 可在 `web.xml` 中 `web-app/jsp-config/jsp-property-group` 路径下为一组 JSP 设置某些公共属性，
+此时必须同时设置 `url-pattern` 指定影响范围。
+**注意** 这里的配置可能被编译的 JSP 缓存起来，不会自动感知修改，修改这里的公共配置后应清空 tomcat `work` 文件夹避免缓存。
+作为最佳实践，可在每次重启应用时都清空 work 文件夹。
 * JSP 中 `request`, `response`, `out` 等是默认可以访问的对象。
 * 由于经常需要使用 `out` 输出内容，输出表达式可使用 `<%= %>` 标记简写。
 
@@ -318,6 +322,93 @@ JSP 内编辑和维护 java 代码没有纯 java 源码编辑器好用。
 
 一些人建议使用 JSP 标签代替 java 代码，一些人转而使用其它模板渲染框架和技术。
 
-JSP 标签库（taglib）是随 JSP 而生的技术，其有两种用法：
-* 
+## JSP 标签库
+
+JSP 标签库（taglib）是伴随 JSP 出现的技术，参考文档 [Using Custom Tags](https://docs.oracle.com/javaee/5/tutorial/doc/bnaiy.html)，其有两种用法：
+
+* 每个标签对应一个 tag 文件，相当于 JSP 模块。在 taglib 标记中配置标签前缀和 tag 文件夹。
+
+	```
+<%@ taglib prefix="app" tagdir="/WEB-INF/tags/"%>
+	```
+
+* 使用 tld (tag library descriptor) 文件定义 tag。在 taglib 标记中配置标签前缀和 taglib URI。
+
+	```
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
+	```
+
+### JSP tag 文件
+
+将 JSP 文件拆分为多个模块，每个模块即为一个 tag，这并不减少在 JSP 中使用 java 代码，但：
+* 更结构化，更灵活。
+* 可复用。
+
+除 JSP tag 文件外还有几种方法可以复用 JSP 代码，参考 [Reusing Content in JSP Pages](https://docs.oracle.com/javaee/5/tutorial/doc/bnajb.html)：
+* 编译时包含 JSP 片段文件（JSP fragment），其建议扩展名使用 `.jspf`。语法 `<%@ include file="banner.jspf" %>`。
+* 运行时将请求转发到另一个 JSP 页面，包含其响应结果。语法 `<jsp:include page="response.jsp"/>`。
+
+但 JSP tag 文件更模块化，它像 JavaBean 一样有自己的属性和上下文。它是一种特殊的 JSP 文件，使用扩展名 `.tag`。
+
+将 `hello.jsp` 中的输出消息定义为一个 tag `hello.tag`，代码如下：
+
+```
+<%@ tag language="java" pageEncoding="UTF-8"%>
+<%@ tag trimDirectiveWhitespaces="true"%>
+<%@ attribute name="key"%>
+<%
+String value = System.getProperty(key);
+%>
+Hello JSP tag <%= value %>
+```
+
+* `attribute` 有个关键配置 `fragment`：
+	* 默认为 `false`，表示普通 java 属性，可在 java 代码直接引用。
+	* 设置为 `true` 时，表示输入是 JSP 片段。
+引用 tag 时通过 `<jsp:attribute name="header">` 子元素输入。
+tag 文件中使用 `<jsp:invoke fragment="header"/>` 渲染。
+使用这个特性可以[实现 JSP 布局模板](https://stackoverflow.com/questions/10529963/what-is-the-best-way-to-create-jsp-layout-template)。
+* 引用 tag 时可包含 `<jsp:body>` 子元素输入 JSP 片段，tag 中使用 `<jsp:doBody/>` 渲染。
+
+修改 `hello.jsp` 引用 tag，代码如下：
+
+```
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page session="false" trimDirectiveWhitespaces="true"%>
+<%@ taglib prefix="app" tagdir="/WEB-INF/tags/"%>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hello</title>
+</head>
+<body>
+<%
+String key = request.getParameter("key");
+request.setAttribute("key", key);
+%>
+<app:hello key="${key}"/>
+</body>
+</html>
+```
+
+* 第 3 行声明使用 taglib，前面已经介绍过。
+* 引入 tag 时为了输入 java 表达式，而不是字符串字面值，需要使用 JSP EL 表达式。
+* EL 表达式引用 request attribute，因此需要将 EL 引用的对象设置 `request.setAttribute()`。
+
+代码见 tag `jsp-tag-file`，测试结果如下：
+
+```
+$ curl localhost:8080/hello.jsp?key=user.name
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hello</title>
+</head>
+<body>
+
+Hello JSP tag hanyong</body>
+</html>
+```
 
