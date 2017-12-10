@@ -47,7 +47,7 @@ public class HelloServlet extends HttpServlet {
 
 一个 Java webapp 可打包为一个文件夹（或 war 包），结构如下：
 
-```
+```nohighlight
 webapp/
 ├── WEB-INF/
 │   ├── classes/
@@ -110,7 +110,7 @@ webapp/
 打包应用，拷贝到 tomcat `webapps` 目录下命名为 `ROOT`，启动 tomcat。
 访问应用测试结果如下：
 
-```
+```sh
 $ curl localhost:8080/hello
 Hello Servlet null
 
@@ -204,7 +204,7 @@ public class TomcatBootstrap {
 
 嵌入式 tomcat 是否设置了系统属性 `catalina.base` 呢？修改 HelloServlet 打印系统属性：
 
-```
+```java
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
 		String key = req.getParameter("key");
@@ -217,7 +217,7 @@ public class TomcatBootstrap {
 
 测试结果：
 
-```
+```sh
 $ curl localhost:8080/hello?key=catalina.home
 Hello Servlet /home/hanyong/workspace/java-web-dev/target/tomcat
 
@@ -229,7 +229,7 @@ Hello Servlet /home/hanyong/workspace/java-web-dev/target/tomcat
 
 也可以使用 `jinfo` 查看系统属性，可看到共设置了 3 个 `catalina.*` 系统属性：
 
-```
+```sh
 $ jinfo -J-Xmx512m -sysprops "$(pgrep -f com.example.javawebdev.servlet_container.TomcatBootstrap )" | grep catalina
 catalina.useNaming = false
 catalina.home = /home/hanyong/workspace/java-web-dev/target/tomcat
@@ -237,4 +237,87 @@ catalina.base = /home/hanyong/workspace/java-web-dev/target/tomcat
 ```
 
 至此, 使用嵌入式 tomcat 开发完成, 代码见 tag `tomcat-embed`。
+
+## JSP 动态页面
+
+web 应用最重要的功能之一就是提供 web 页面。
+前面提到 webapp 目录下的文件会被作为静态资源访问（除了 `WEB-INF` 目录）。
+或者通过 Servlet 输出动态页面，这是相当变态的，繁琐，手动，易出错，难维护。
+JSP 技术为解决这些难题应运而生。
+
+简单来说，JSP 是 HTML 和 java 的结合体。
+JSP 页面跟静态资源一样放在 webapp 目录下，访问 JSP 页面时，静态内容原样返回，跟 HTML 一样，
+比 HTML 高级的是可以通过 `<% %>` 标记插入 java 代码产生动态内容。
+
+一个简单 JSP 页面 `hello.jsp` 示例如下：
+
+```jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page session="false" trimDirectiveWhitespaces="true"%>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hello</title>
+</head>
+<body>
+Hello JSP
+<%
+String key = request.getParameter("key");
+String value = System.getProperty(key);
+out.print(value);
+%>
+</body>
+</html>
+```
+
+* 第 1 行是标准 JSP 标记，说明动态代码语言（即 `java`），页面输出内容 contentType，页面源码编码。
+* 第 2 行我们修改了两个配置。
+	* JSP 默认开启了 session 功能，如果客户端没有 session 会自动生成一个 session。
+使用 curl 等访问或测试页面时，每次都没有 session，导致服务器产生大量临时 session，我们在真实项目中遇到过这个问题。
+所以对不需要 session 的页面，最好关闭 session 功能。
+	* 删除 JSP 标记产生的空白。默认不删除，这样这段 JSP 前两行就会产生两个空行。
+经测试这个配置会删除标记后面的空白，但不影响标记前的空白。
+这个配置主要是为了减少输出和优化输出内容的排版。
+* JSP 中 `request`, `response`, `out` 等是默认可以访问的对象。
+* 由于经常需要使用 `out` 输出内容，输出表达式可使用 `<%= %>` 标记简写。
+
+示例代码见 tag `jsp`，访问这个 JSP 页面结果如下：
+
+```nohighlight
+$ curl localhost:8080/hello.jsp?key=user.name
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hello</title>
+</head>
+<body>
+Hello JSP
+hanyong</body>
+</html>
+```
+
+由于 JSP 标记后的空白被删除，`</body>` 标签与 JSP 动态输出内容出现在同一行。
+标记前的空白不受影响，所以 JSP 动态输出内容是换行出现的。
+
+JSP 页面底层也是编译为 servlet 执行，静态内容部分直接输出，java 代码部分直接执行，
+非常简单直接，所以 JSP 技术长久以来都是我最钟爱的技术之一。
+实际上静态内容不局限于 HTML，可以是任何内容。但输出 HTML 是最主要的场景。
+
+eclipse 可以较好的支持 JSP 编辑。
+同样 JSP 编辑器是 HTML 编辑器和 java 编辑器的整合，
+编辑 HTML 时具备 HTML 编辑器的功能，编辑 JSP 标记内的 java 代码时具备 java 编辑器的功能。
+当然这种整合增加了编辑器实现的复杂度，同时要与已有其他 java 代码整合联动又进一步增加了复杂度，
+JSP 内编辑和维护 java 代码没有纯 java 源码编辑器好用。
+所以，应该尽量减少在 JSP 内写 java 代码。
+
+一些人不建议在 JSP 中写 java 代码，因为：
+* 不好维护（确实）。
+* “不安全”（呵呵）。
+
+一些人建议使用 JSP 标签代替 java 代码，一些人转而使用其它模板渲染框架和技术。
+
+JSP 标签库（taglib）是随 JSP 而生的技术，其有两种用法：
+* 
 
