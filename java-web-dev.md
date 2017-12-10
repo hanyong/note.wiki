@@ -395,6 +395,7 @@ request.setAttribute("key", key);
 * 第 3 行声明使用 taglib，前面已经介绍过。
 * 引入 tag 时为了输入 java 表达式，而不是字符串字面值，需要使用 JSP EL 表达式。
 * EL 表达式引用 request attribute，因此需要将 EL 引用的对象设置 `request.setAttribute()`。
+* 低版本 Servlet 容器和 `web.xml` 可能默认未启用 EL 表达式，可配置 `isELIgnored="false"` 开启。
 
 代码见 tag `jsp-tag-file`，测试结果如下：
 
@@ -411,4 +412,30 @@ $ curl localhost:8080/hello.jsp?key=user.name
 Hello JSP tag hanyong</body>
 </html>
 ```
+
+### JSTL 标签库
+
+tld 文件定义了标签属性及其关联的 java 类，而 JSTL 是一组标准标签库，
+主流版本是 [apache 实现](http://tomcat.apache.org/taglibs/standard/)，由于技术变迁，如今已不活跃。
+spring-boot 中管理的 JSTL 依赖是 `org.eclipse.jetty:jstl`，其直接依赖了 apache `org.apache.taglibs` 的 `taglibs-standard-spec` 和 `taglibs-standard-impl`。
+
+前面提到使用 tld taglib 时声明前缀和 URI。URI 如何关联 tld 呢？
+* 容器部署 webapp 时自动扫描 classpath `/META-INF` 下的 tld 文件，其中记录了其关联 URI。
+tomcat 中通过 `org.apache.jasper.servlet.TldScanner.scanJars()` 扫描 tld 文件。
+显然这个扫描浪费启动时间，而现在 tld 很少使用，应考虑关掉。
+* `web.xml` 中可通过 `jsp-config/taglib` 配置 URI 与 tld 文件路径的关联关系。
+
+tld taglib 的主要目的是替换掉 JSP 中的 java 代码，这样可能对编辑器更友好（标签组织比零散任意的 java 代码更结构化?），代码更容易维护。
+* JSP 标签由 JSP 引擎独立解析和处理，不用考虑其与 HTML 标签的组织和关系，可以出现在任意位置，如属性值中。
+* tag 与一个 tag class 关联，在处理 tag 的各个阶段执行一些动作，可参考 [apache taglibs 说明](http://tomcat.apache.org/taglibs/site/tutorial.html)。
+* tag class 可以访问 `pageContext` 对象，因此可以用与 Servlet 类似的方式输出内容到页面上，但只影响该标签范围，如 `<c:out>` 标签。
+* 可使用 `<body-content>` 配置 tag body 由 JSP 处理（默认值）还是由 tag 自己处理。
+
+JSTL 主要包含一些控制逻辑标签，从个人观点看，没有必要为控制逻辑重新学习一套标签，简单 java 代码就挺好。
+JSTL 似乎并未有效解决问题，而更复杂的标签库暂未了解。
+taglib 还有个显著弱点，他们都是相对静态和独立的代码，无法跟整个应用有机整合起来(?)。
+有一套为 JSP 设计的布局框架 [Tiles](https://tiles.apache.org/index.html)，暂未了解。
+现在浏览器端 MVC 框架更流行和适用，服务器端页面模板渲染似乎不再那么重要。
+
+那时候还提倡 HTML 要 XML 化，xhtml 和 JSF 声称是 web 世界的未来，现在这些东西都很少有人听说了，而 HTML 5 开始广泛流行。
 
