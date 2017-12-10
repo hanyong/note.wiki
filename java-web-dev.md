@@ -93,16 +93,22 @@ webapp/
 	0. 默认匹配 `/`, 即其他映射都不匹配时匹配此映射.
 	0. 否则为精确匹配。注意精确匹配必需包含前缀 `/`。
 
-	由此可知, 无法实现精确匹配根路径 `/`, 会被识别为默认匹配。可使用 `<welcome-file-list>` 配置根路径默认访问的页面。
+* 由此可知, 无法实现精确匹配根路径，`/` 会被识别为默认匹配。可使用 `<welcome-file-list>` 配置根路径默认访问的页面。
 
-早期计算机资源十分珍贵，为了灵活性和共享节约资源，Servlet 容器被设计为可部署多个 webapp。
-一个 webapp 对应一个 ServletContext, 通过不同的 URL 前缀（叫做 `context path`）访问。
-如 tomcat `webapps` 目录下一个子目录或 war 包即为一个应用，
+至此，HelloServlet 示例程序开发完毕，代码见 tag `servlet`。
+
+如何运行呢？可以在 Servlet 容器（如 `tomcat`）中部署 webapp。
+
+* 早期计算机资源十分珍贵，为了灵活性和共享节约资源，Servlet 容器被设计为可部署多个 webapp。
+
+* 一个 webapp 对应一个 ServletContext, 通过不同的 URL 前缀（叫做 `context path`）访问。
+如 tomcat `webapps` 目录下一个子目录或 war 包即为一个应用，tomcat 启动后默认自动部署应用。
 目录或 war 包名即为 `context path`，特殊命名 `ROOT` 表示直接以根路径访问。
 
-打包应用，拷贝到 tomcat `webapps` 目录下命名为 `ROOT`，启动 tomcat，tomcat 即自动完成应用部署。
+* 每个 webapp 有一个独立的 ClassLoader，不同应用之间的类和依赖库相互隔离。
 
-测试应用结果如下：
+打包应用，拷贝到 tomcat `webapps` 目录下命名为 `ROOT`，启动 tomcat。
+访问应用测试结果如下：
 
 ```
 $ curl localhost:8080/hello
@@ -117,39 +123,62 @@ Hello Servlet java
 
 ## 嵌入式 tomcat
 
-如何更方便的部署 webapp?
-许多 IDE 插件尝试自动化重新打包部署, 然而都做的不好用。
-tomcat 7.0 有一个 [virtual webapp](https://tomcat.apache.org/tomcat-7.0-doc/config/context.html#Virtual_webapp) 的功能 (tomcat 8.5 貌似没看到相关文档),
-旨在不打包的情况下直接部署 webapp, 然而需要书写 context 配置文件, 特别是写 classpath, 难以直接使用。
-相对好用的算是利用类似原理制作的 eclipse run-jetty-run 插件,
-然而容器 jar 包不由 IDE 管理, 需要调试到容器内部代码时比较麻烦, 插件使用的容器跟线上不一样也有可能导致问题。
+如何更方便的部署 webapp? 
 
-另一种思路是, 不再把容器当做一个外部平台, 而是当成一个 3 方库, 以写一个普通 java 应用的方式把 servlet 容器的能力引入进来。
-tomcat 和 jetty 都支持这种方式, 叫做嵌入式运行。
-这样就可以像普通应用一样运行、调试 web 应用, 方便不少。
-线上也可以使用这种方式运行, 保证容器功能和版本一致。
+* 许多 IDE 插件尝试自动化重新打包部署的过程, 然而都做的不好用。
 
-以 tomcat 8.5.6 为例, 首先引入 maven 依赖如下:
+* tomcat 7.0 有个 [virtual webapp](https://tomcat.apache.org/tomcat-7.0-doc/config/context.html#Virtual_webapp) 的功能（tomcat 8.5 貌似没看到相关文档），
+旨在不打包应用的情况下直接部署 webapp，然而需要书写 context 配置文件，特别是写 classpath，难以直接使用。
+使用类似原理开发的 eclipse run-jetty-run 插件相对好用一些。
+
+然而这些方法还有一些缺点：
+
+* 容器 jar 包不由 IDE 管理, 需要调试到容器内部代码时比较麻烦。
+* 容器是外部化的，需要额外维护开发环境与线上环境 Servlet 容器版本与配置的一致性，否则可能环境不一致导致问题。
+前面提到 Servlet 设计使用 API 将容器与应用解耦，标准应用可以不关心容器环境，但保持环境一致更加万无一失。
+标准化仍然有其意义，方便更新、迁移容器环境。
+* 即使容器版本一致，部署方式不同也是环境不一致的一个风险，如开发插件构造的 classpath 与容器启动 webapp 的 classpath 可能有差异或 jar 包顺序不同。
+
+为了解决这些问题，另一种思路是，不再把容器当做一个外部平台，而是当成一个 3 方库，以开发普通 java 应用的方式把 servlet 容器的能力引入进来。
+tomcat 和 jetty 都支持这种方式，叫做嵌入式运行。
+这样就可以像普通应用一样运行、调试 web 应用，方便不少。
+线上也可以使用这种方式运行，从而保证环境一致。
+
+以使用 tomcat 为例, 首先引入 maven 依赖:
 
 ```xml
 		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-tomcat</artifactId>
+		</dependency>
+		<dependency>
 			<groupId>org.apache.tomcat.embed</groupId>
-			<artifactId>tomcat-embed-core</artifactId>
+			<artifactId>tomcat-embed-jasper</artifactId>
 		</dependency>
 ```
 
-注意:
-* `org.apache.tomcat.embed` 是对 tomcat 代码的重新组织打包, `tomcat-embed-core` 是其核心组件的杂合包, 包含了 servlet-api, catalina engine 等内容。
-* `javax.servlet-api` 是标准 servlet-api 包, 由于 tomcat 自己重写了 servlet-api 而没有依赖该包, 这个依赖可以去掉以避免冲突。
+* 我们使用 spring-boot 管理依赖版本。
+从开源软件上下游的角度看，第 3 方软件是 spring-boot 的上游，spring-boot 帮助我们筛选和组织常用软件的使用版本，并在某种程度保证其兼容性。
+我们只需要关心需要什么依赖，不用关心版本。
+* `spring-boot-starter-tomcat` 包含使用嵌入式 tomcat 通常需要的软件包，引入这个依赖即可。其包含（依赖）`tomcat-embed-core` 等依赖。
+* 嵌入式 tomcat（groupId `org.apache.tomcat.embed`）是对 tomcat 代码的重新组织打包，`tomcat-embed-core` 是其核心组件的杂合包, 包含 servlet api, catalina engine 等内容。
+最简方式使用嵌入式 tomcat 只需要引入这一个依赖即可。
+* spring-boot 已不推荐使用 JSP，但我们按传统方式使用 tomcat 时默认会启用 JSP 支持，所以我们手动引入 JSP 功能所需依赖 `tomcat-embed-jasper` 。
+* tomcat 自己重写了 servlet-api 而没有依赖标准 servlet API 包 `javax.servlet-api`，-可以去掉这个标准依赖以避免 API 版本不一致冲突，- 
+但 spring-boot 应该帮我们考虑了依赖兼容问题，使用标准 API 包应该没问题。
+使用 tomcat 7.0 时发现标准 API 包某些注释比 tomcat servlet-api 详细。
 
-启动嵌入式 tomcat 的基本代码如下:
+启动嵌入式 tomcat 基本代码如下:
 
 ```java
-public class App {
+public class TomcatBootstrap {
 
 	public static void main(String[] args) throws Exception {
 		Tomcat tomcat = new Tomcat();
-		tomcat.setBaseDir("tomcat");
+		tomcat.setBaseDir("target/tomcat");
+		tomcat.getHost().setAutoDeploy(false);
+		File webapp = new File("src/main/webapp").getAbsoluteFile();
+		tomcat.addWebapp("", webapp.getPath());
 		tomcat.start();
 		tomcat.getServer().await();
 	}
@@ -157,30 +186,55 @@ public class App {
 }
 ```
 
-这样只是启动空容器, 没有部署应用。要部署应用, `tomcat.start()` 前可加两行代码如下:
-
-```java
-		File webapp = new File("src/main/webapp").getAbsoluteFile();
-		tomcat.addWebapp("", webapp.getPath());
-```
-
-webapp 路径默认是相对于 tomcat base 下的 `webapps` 目录, 因此这里使用了绝对路径。
-注意 tomcat 提供了 `addWebapp()` 与 `addContext()` 两个方法, 
-`addWebapp()` 与 tomcat 独立运行时部署 webapp 的方式一致, 而 `addContext()` 是完全编程化的方式设置 Context。
-为了简化起见我们使用 `addWebapp()`, 这时默认会启用 jsp 支持, 因此需要再增加支持 jsp 的 maven 依赖如下:
-
-```xml
-		<dependency>
-			<groupId>org.apache.tomcat.embed</groupId>
-			<artifactId>tomcat-embed-jasper</artifactId>
-		</dependency>
-```
-
-至此, 使用嵌入式 tomcat 就开发完成, 完整代码参考示例代码 tag `v2-embed-tomcat`。
-程序启动后可看到 tomcat 日志输出, tomcat juli log 默认还是使用 jdk 日志。
-tomcat 启动完成后即可成功访问应用 URL。
-
-需要注意的是, tomcat 会为每个 webapp 创建一个 WebappClassLoader, 由于我们这样部署时 `WEB-INF` 目录下没有 classes 和 lib 目录,
+* tomcat 运行时有两个重要配置，tomcat 安装目录 `catalina.home`，tomcat 运行实例目录 `catalina.base`。
+嵌入式运行时应该没有安装目录的概念，调用 `tomcat.setBaseDir()` 设置运行实例目录。
+* 嵌入式运行时通常只部署一个 webapp，调用 `tomcat.getHost().setAutoDeploy(false)` 关闭自动部署 `webapps` 目录下的应用。
+* 手动设置要部署的 webapp，tomcat 提供了两个方法。
+	* `addWebapp()` 与传统 tomcat 独立运行时部署 webapp 的行为一致。使用默认 `web.xml`，默认开启 JSP 支持，加载 `WEB-INF/web.xml`。
+	* `addContext()` 完全编程化的方式设置 Context。不使用默认 `web.xml`，默认不支持 JSP，也不会使用 `javax.servlet.ServletContainerInitializer`。
+	这里我们使用传统的 `addWebapp()`。
+* webapp 路径，即 docBase，使用相对路径时默认是相对 tomcat `webapps` 目录，所以我们使用绝对路径设置，这样不用关心 `webapps` 路径。
+* 设置完成后调用 `tomcat.start()`，启动 tomcat 开始应用部署。
+* tomcat 所有线程都是 daemon 线程，在非 daemon 线程（这里即主线程）调用 `tomcat.getServer().await()` 等待，避免 JVM 退出。
+* tomcat 默认会为每个 webapp 创建一个 ClassLoader，我们这样部署时 `WEB-INF` 目录下没有 classes 和 lib 目录,
 实际上所有类都是用 tomcat 的 ClassLoader (这里即系统 ClassLoader) 加载的。
-如果我们把应用 classes (即 HelloServlet) 拷贝到 `WEB-INF` 目录下, 这些类就会由 WebappClassLoader 加载了。
-多 ClassLoader 本来是为容器与应用隔离, 多应用隔离考虑, 在嵌入式单应用场景下, 所有 class 都由一个 ClassLoader 加载没有问题。
+嵌入式运行时通常只有一个 webapp，暂不考虑类隔离问题。
+
+程序启动后可看到 tomcat 日志输出, 启动完成即可成功访问应用。
+
+嵌入式 tomcat 是否设置了系统属性 `catalina.base` 呢？修改 HelloServlet 打印系统属性：
+
+```
+	@Override
+	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		String key = req.getParameter("key");
+		String value = System.getProperty(key);
+		resp.setContentType("text/plain");
+		PrintWriter out = resp.getWriter();
+		out.printf("Hello Servlet %s\n", value);
+	}
+```
+
+测试结果：
+
+```
+$ curl localhost:8080/hello?key=catalina.home
+Hello Servlet /home/hanyong/workspace/java-web-dev/target/tomcat
+
+$ curl localhost:8080/hello?key=catalina.base
+Hello Servlet /home/hanyong/workspace/java-web-dev/target/tomcat
+```
+
+可见是设置了，并且默认 `catalina.home` 和 `catalina.base` 均设置为 baseDir 的绝对路径。
+
+也可以使用 `jinfo` 查看系统属性，可看到共设置了 3 个 `catalina.*` 系统属性：
+
+```
+$ jinfo -J-Xmx512m -sysprops "$(pgrep -f com.example.javawebdev.servlet_container.TomcatBootstrap )" | grep catalina
+catalina.useNaming = false
+catalina.home = /home/hanyong/workspace/java-web-dev/target/tomcat
+catalina.base = /home/hanyong/workspace/java-web-dev/target/tomcat
+```
+
+至此, 使用嵌入式 tomcat 开发完成, 代码见 tag `tomcat-embed`。
+
