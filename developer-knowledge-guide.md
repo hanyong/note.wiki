@@ -14,7 +14,7 @@
 
 ## HTTP
 
-* HTTP 请求使用 gzip 压缩。
+* 2017-12 HTTP 请求使用 gzip 压缩。
 
 	apache 可使用 [SetInputFilter](http://httpd.apache.org/docs/2.4/mod/core.html#setinputfilter) 配置 [mod_deflate](http://httpd.apache.org/docs/2.4/mod/mod_deflate.html)。
 nginx 参考 [Nginx与Gzip请求](https://huoding.com/2013/09/02/283)，
