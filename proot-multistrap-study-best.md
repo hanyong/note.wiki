@@ -24,6 +24,12 @@ multistrap 安装最小基本包 (脚本没有额外设置, 少 perl-base debcon
 libc-bin dash coreutils findutils mawk sed grep apt base-passwd base-files
 ```
 
+locales 也是很基本的软件包, 其又依赖 bash 和 gzip:
+
+```
+gzip bash locales
+```
+
 ## 添加 fakeinit 脚本
 
 ```sh
@@ -123,6 +129,34 @@ suite=trusty
 components=main
 omitdebsrc=true
 ```
+
+* 配置名必须全部为小写字母，读起来有点吃力。
+* 初始安装尽量少的包，配置 `omitrequired`，手动指定包列表。
+* 宿主机上已安装了不用设置ubuntu-keyring。可手动执行下载避免此操作。
+* multistrap 执行 preinst 或安装本地包需要 root 权限执行 chroot，配置 `omitpreinst` 和 `ignorenativearch` 避免此操作。
+* multistrap 未执行 preinst，则必须手动执行。参考 `man multistrap`，可编写配置脚本如下：
+
+	```
+#!/bin/bash
+set -e
+export DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true
+export LC_ALL=C LANGUAGE=C LANG=C
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+#for e in var/lib/dpkg/info/*.preinst ; do basename "${e}" .preinst ; done > preinst.txt
+for e in $(cat preinst.txt) ; do
+	echo "preinst ${e}"
+	/var/lib/dpkg/info/"${e}".preinst install
+done
+#dpkg --configure -a
+	```
+
+	可使用如下命令获取 preinst 包列表，然后手动调整执行顺序。
+	
+	```
+for e in var/lib/dpkg/info/*.preinst ; do basename "${e}" .preinst ; done > preinst.txt
+	```
+
+* `multiarch` 影响安装后的系统 dpkg 配置，参考 `dpkg --print-foreign-architectures`。
 
 第一阶段:
 
