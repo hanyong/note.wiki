@@ -63,5 +63,9 @@ StartupWMClass=eclipse-java
 * Web Browser 设置使用外部浏览器。
 * Marketplace 安装 Spring Tools（需要优雅上网），可只安装必须组件和 Maven Support。
 * 应用 Spring Tools 推荐的 M2E 配置（JDT 配置不需要）。
+
+个人偏好设置：
+
 * Java Code Style Formatter 设置 "Eclipse [built-in-fixed]"，Line Wrapping 勾选上 Never join already wrapped lines 。
+* Java Content Assist 页 Insertion 选择 "Completion overwrites" 。
 
