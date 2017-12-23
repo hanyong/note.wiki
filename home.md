@@ -5,10 +5,10 @@
 
 ## 使用
 
-* 2017-12-23 [ubuntu 使用技巧](ubuntu-skills.md)
+* 2017-12-23 [ubuntu 使用技巧](ubuntu-skills)
 * [ubuntu 访问局域网机器](2015-03-22-ubuntu-access-lan)
 * 2016-04-25 [ubuntu samba 配置](ubuntu-samba)
-* 2017-05-19 [firefox](firefox)
+* 2017-05-19 [firefox 使用技巧](firefox-skills)
 * 2016-05-12 [bash 小技巧](bash-knack)
 * [ssh 客户端配置](ssh-config)
 

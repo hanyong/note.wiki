@@ -1,4 +1,4 @@
-firefox 配置与使用
+firefox 使用技巧
 ===
 
 ## 配置 TCP KEEPALIVE
