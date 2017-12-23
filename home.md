@@ -1,8 +1,11 @@
 编程笔记 oolap.com
 ===
 
-## 电脑使用
+电脑使用、运维与编程开发。
 
+## 使用
+
+* 2017-12-23 [ubuntu 使用技巧](ubuntu-skills.md)
 * 2017-05-19 [firefox](firefox)
 * [ubuntu 访问局域网机器](2015-03-22-ubuntu-access-lan)
 * 2016-05-12 [bash 小技巧](bash-knack)
@@ -25,7 +28,7 @@
 * [shell 下 PATH 和其他环境变量说明](2015-12-01-shell-path-env)
 * 2015-12-15 [windows 下安装 grub2 细节记录](win-grub2-detail)
 
-## 开发
+## 编程开发
 
 * 2017-01-31 [websocket 开发指南](websocket)
 * 2016-08-20 [semantic-ui 使用](semantic-ui)
