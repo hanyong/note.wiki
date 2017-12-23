@@ -139,13 +139,13 @@ components=main
 第一阶段：
 
 ```sh
-rm -rf ubu1604/ && env LANG=C LANGUAGE= multistrap -d ubu1604/ -f ubu1604.conf | tee multistrap.log && ln config.sh packages.txt ubu1604/
+rm -rf ubu1604/ && env LANG=C LANGUAGE= multistrap -d ubu1604/ -f ubu1604.conf | tee multistrap.log && ln multistrap-config.sh packages.txt ubu1604/
 ```
 
 第二阶段：
 
 ```sh
-env LANG=C LANGUAGE= PATH=/usr/sbin:/usr/bin:/sbin:/bin proot -r ubu1604/ -b /proc -b /sys -b /dev -b /dev/pts -w / -0 bash config.sh
+env LANG=C LANGUAGE= PATH=/usr/sbin:/usr/bin:/sbin:/bin proot -r ubu1604/ -b /proc -b /sys -b /dev -b /dev/pts -w / -0 bash multistrap-config.sh
 ```
 
 * 参考 `man multistrap` 说明，可手动执行 preinst 后调用 `dpkg --configure -a`。
@@ -220,7 +220,7 @@ The pwconv command creates shadow from passwd and an optionally existing shadow.
 * 调整 `bash` 在 `base-files` 之后。
 * apt 最小环境需手动添加 `login` 软件包，调整到 `base-files` 之后。
 
-最终配置脚本 `config.sh` 如下：
+最终配置脚本 [multistrap-config.sh](multistrap-config.sh) 如下：
 
 ```
 #!/bin/bash
