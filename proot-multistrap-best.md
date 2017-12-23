@@ -104,7 +104,7 @@ chmod 755 sbin/unfakeinit.sh
 
 ## multistrap 安装
 
-准备一个最小配置文件 `ubu1404.conf` 如下:
+准备一个最小配置文件 [ubu1604.conf](proot-multistrap-best/ubu1604.conf) 如下:
 
 ```
 [General]
