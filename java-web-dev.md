@@ -355,10 +355,7 @@ JSP 标签库（taglib）是伴随 JSP 出现的技术，参考文档 [Using Cus
 ```
 <%@ tag language="java" pageEncoding="UTF-8"%>
 <%@ tag trimDirectiveWhitespaces="true"%>
-<%@ attribute name="key"%>
-<%
-String value = System.getProperty(key);
-%>
+<%@ attribute name="value" fragment="false"%>
 Hello JSP tag <%= value %>
 ```
 
@@ -385,9 +382,9 @@ tag 文件中使用 `<jsp:invoke fragment="header"/>` 渲染。
 <body>
 <%
 String key = request.getParameter("key");
-request.setAttribute("key", key);
+request.setAttribute("value", value);
 %>
-<app:hello key="${key}"/>
+<app:hello value="${value}"/>
 </body>
 </html>
 ```
@@ -436,7 +433,15 @@ JSTL 主要包含一些控制逻辑标签，从个人观点看，没有必要为
 JSTL 似乎并未有效解决问题，而更复杂的标签库暂未了解。
 taglib 还有个显著弱点，他们都是相对静态和独立的代码，无法跟整个应用有机整合起来(?)。
 有一套为 JSP 设计的布局框架 [Tiles](https://tiles.apache.org/index.html)，暂未了解。
+
+那时候还提倡 HTML 要 XML 化，xhtml 和 JSF 声称是 web 世界的未来，现在这些东西都没人听说了，而 HTML 5 开始广泛流行。
+
 现在浏览器端 MVC 框架更流行和适用，服务器端页面模板渲染似乎不再那么重要。
 
-那时候还提倡 HTML 要 XML 化，xhtml 和 JSF 声称是 web 世界的未来，现在这些东西都很少有人听说了，而 HTML 5 开始广泛流行。
+## Spring 容器
+
+Servlet 容器创建的 Servlet 或 JSP 通常是一个单例对象，将所有逻辑都写在一个 Servlet 中当然不现实。
+Servlet 容器只能创建简单的 Servlet 相关对象（Servlet, Filter, Listener 等）。
+真实应用通常包含很多模块和组件，包括数据库访问，RPC 调用等，而 Spring 正是对象创建和组装方面的专家，并提倡面向接口编程实现模块间松耦合。
+所以一个简单直接的想法就是引入 Spring 管理应用模块和组件。
 
