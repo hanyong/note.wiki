@@ -27,7 +27,12 @@ libc-bin dash coreutils findutils mawk sed grep bash base-passwd base-files
 
 * libc-bin 到 grep 为 dpkg 必须的基本包。
 * 许多软件配置脚本和正常运行还依赖 bash base-passwd base-files 。
-* locales 也是很基本的软件包，其又依赖 gzip，这些软件包可以不加入最小环境，事后使用 apt 安装。
+* locales 也是很基本的软件包，其又依赖 gzip，这些软件包可以不加入最小环境，稍后使用 apt 安装。
+* 稍后可使用如下命令查询 required 软件包列表：
+
+	```
+aptitude search '?Priority(required) ?Architecture(amd64)' -F '%p'
+	```
 
 ## fakeinit 脚本
 
