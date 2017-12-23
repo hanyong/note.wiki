@@ -220,7 +220,7 @@ The pwconv command creates shadow from passwd and an optionally existing shadow.
 * 调整 `bash` 在 `base-files` 之后。
 * apt 最小环境需手动添加 `login` 软件包，调整到 `base-files` 之后。
 
-最终配置脚本 [multistrap-config.sh](multistrap-config.sh) 如下：
+最终配置脚本 [multistrap-config.sh](proot-multistrap-best/multistrap-config.sh) 如下：
 
 ```
 #!/bin/bash
