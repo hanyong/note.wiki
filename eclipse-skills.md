@@ -1,7 +1,9 @@
-eclipse 缺陷与技巧
+eclipse 使用技巧
 ===
 
-* 2017-12 远程调试时不能自动关联依赖项目的源码。
+* 2017-12 远程调试时关联依赖项目的源码。
+
+	eclipse 远程调试时默认不能自动关联依赖项目的源码。
 
 	参考：
 	* Eclipse Debug: Source Not Found while remote debugging 。https://stackoverflow.com/questions/7717096/eclipse-debug-source-not-found-while-remote-debugging
