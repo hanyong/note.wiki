@@ -84,7 +84,7 @@ webapp/
 
 * 该配置创建了一个名为 `hello` 的 Servlet, 映射访问 URL `/hello` 的请求由此 Servlet 处理。
 
-* Servlet 通常是单例，可使用 `<init-param>` 进行简单 `name`/`value` 对配置，`Servlet.init(ServletConfig config)` 方法可获取配置。
+* Servlet 通常是单例，可使用 `<init-param>` 进行简单 `name/value` 对配置，`Servlet.init(ServletConfig config)` 方法可获取配置。
 
 * `url-pattern` 只支持 4 种匹配模式:
 
@@ -440,8 +440,141 @@ taglib 还有个显著弱点，他们都是相对静态和独立的代码，无�
 
 ## Spring 容器
 
-Servlet 容器创建的 Servlet 或 JSP 通常是一个单例对象，将所有逻辑都写在一个 Servlet 中当然不现实。
-Servlet 容器只能创建简单的 Servlet 相关对象（Servlet, Filter, Listener 等）。
-真实应用通常包含很多模块和组件，包括数据库访问，RPC 调用等，而 Spring 正是对象创建和组装方面的专家，并提倡面向接口编程实现模块间松耦合。
-所以一个简单直接的想法就是引入 Spring 管理应用模块和组件。
+Servlet 容器创建的 Servlet 或 JSP 等通常是简单的单例对象，将所有逻辑都写在一个 Servlet 中当然不现实。
+真实应用通常包含很多模块和组件，包括数据库访问、RPC 调用等，而 Spring IoC 容器（通常叫 ApplicationContext）正是对象创建和组装方面的专家。
+就像 servlet-api 使 webapp 和 servlet 容器解耦一样，Spring 也提倡面向接口编程使模块间松耦合。
+一个简单直接的想法就是引入 Spring 管理应用组件。
+
+Servlet 如何访问 Spring 管理的组件呢？
+* Servlet 创建或获取 Spring 容器，使用 ApplicationContext API 查询访问相关组件。
+* Servlet 本身也由 Spring 管理，Spring 自动注入其相关依赖。
+
+显然第 2 种方式更加一致和友好。
+
+Spring 还定义了自己版本的简化版 HttpServlet 接口，叫做 `HttpRequestHandler` 。
+Servlet 容器使用字符串 `name/value` 配置 Servlet 的方式不友好，
+Spring `HttpServletBean` 对 HttpServlet 进行了扩展优化，自动将 name/value 配置转化为 bean property 并调用相应的 setter 方法，然后执行 `initServletBean()`　初始化。
+这样开发 Servlet 更友好，并且在 Spring 环境下使用更灵活（Spring 下需要显式指定调用 `initServletBean()` 初始化）。
+如果 Servlet 依赖了 Spring 功能（如依赖注入）则只能在 Spring 环境下使用。
+Spring 也支持使用 `ServletWrappingController` 创建和管理传统 Servlet。
+
+还有两个问题：
+1. 谁来创建 Spring 容器呢？
+2. Servlet 容器接受的请求如何传递给 Spring 中的 HttpRequestHandler 或 Servlet 呢？
+
+Spring `DispatcherServlet` 同时解决了这两个问题。
+其通常作为一个传统 Servlet 在 Servlet 容器中配置，承接了 Spring 想要处理的所有请求，
+同时创建 Spring 容器，然后在 Spring 中重新分发请求。
+Spring 使用 `HandlerMapping` 分发请求，类似 Servlet 容器中的 `url-pattern`，但更灵活强大。
+
+这里我们看到应用架构上的一个分层，Servlet 容器负责前端接受请求和回写响应，Spring 负责后端应用管理，
+同时抢走了 Servlet 创建，请求分发等这些功能，并做的更强更好。
+Spring 容器内部可能还需要进行多层应用架构拆分。
+
+修改 `web.xml` 配置 `DispatcherServlet`：
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app version="3.1" xmlns="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xml="http://www.w3.org/XML/1998/namespace"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_3_1.xsd ">
+
+	<servlet>
+		<servlet-name>spring</servlet-name>
+		<servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+		<load-on-startup>1</load-on-startup>
+	</servlet>
+	<servlet-mapping>
+		<servlet-name>spring</servlet-name>
+		<url-pattern>/*</url-pattern>
+	</servlet-mapping>
+
+</web-app>
+```
+
+* contextClass 默认为 `XmlWebApplicationContext`，参考 `FrameworkServlet#contextClass`。
+* XmlWebApplicationContext 默认加载 Spring 配置文件为 webapp 路径 `/WEB-INF/` 下 `<servlet 名>-servlet.xml` 文件，如 `spring-servlet.xml`，
+参考 `XmlWebApplicationContext#getDefaultConfigLocations()`。
+* `load-on-startup` 表示部署 webapp 后即初始化 servlet，默认为延迟初始化。启动应用后应即初始化 servlet 创建 Spring 容器。
+* 可配置 `ContextLoaderListener`　创建一个 root ApplicationContext 作为 servelt spring 容器的 parent。
+root 容器包含业务组件，servlet spring 容器包含 servlet 相关组件，这是一种典型的分层结构。
+* 一个 webapp 可配置多个 DispatcherServlet，划分前端模块。
+* url-pattern 配置 `/*` 即所有请求都由 spring 处理。
+
+创建 spring 配置文件 `spring-servlet.xml` 内容如下：
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd">
+
+	<bean class="org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor"/>
+	
+	<bean class="org.springframework.web.servlet.handler.SimpleServletHandlerAdapter"/>
+	
+	<bean class="com.example.javawebdev.biz.MessageService"></bean>
+	
+	<bean id="/hello" class="com.example.javawebdev.HelloServlet" init-method="initServletBean"></bean>
+
+</beans>
+```
+
+* 示例代码中使用了 `@Autowired` 注解自动注入依赖，创建 `AutowiredAnnotationBeanPostProcessor` 识别处理此注解。
+* spring http request handler 有多种形式，使用 `HandlerAdapter` 适配不同形式的 handler。
+默认支持 HttpRequestHandler，不支持 Servlet。添加 SimpleServletHandlerAdapter 支持 Servlet。
+* Servlet 中的业务逻辑剥离到 MessageService，在 Spring 中配置创建此服务组件。
+* Spring 使用 `HandlerMapping` 路由请求，默认包含 `BeanNameUrlHandlerMapping`，即将 bean 名字对应的 URL 路由到此 bean 处理。
+创建 "/hello" bean 处理此 URL。
+* HelloServlet 是一个 HttpServletBean，需要显式声明执行 `initServletBean()` 初始化。
+Servlet 容器创建 HttpServletBean 时会设置 ServletConfig 并执行 `init()`，
+在 spring 中创建时，没有 ServletConfig，不能执行 `init()`，应执行 `initServletBean()`，相关依赖使用 bean property 设置。
+
+MessageService　代码如下，为简单起见此处就不搞接口实现分离了：
+
+```java
+public class MessageService {
+
+	public String getMessage(String key) {
+		return System.getProperty(key);
+	}
+	
+}
+```
+
+改造 HelloServlet 如下：
+
+```java
+
+public class HelloServlet extends HttpServletBean {
+
+	private static final long serialVersionUID = 1L;
+	
+	@Autowired
+	protected MessageService messageService;
+
+	@Override
+	protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+		String key = req.getParameter("key");
+		String value = messageService.getMessage(key);
+		resp.setContentType("text/plain");
+		PrintWriter out = resp.getWriter();
+		out.printf("Hello Servlet %s\n", value);
+	}
+	
+}
+```
+
+* 使用 spring 增强的 HttpServletBean 取代 HttpServlet。
+* 使用 `@Autowired` 注解让 spring 自动注入依赖组件。
+
+至此，使用 spring 开发完成，代码见 tag `spring`。
+
+## Spring MVC
+
+* M 模型，展示视图所需要的数据，一些项目里也叫 VO 。
+* V 视图，展示 HTML 页面等响应内容。展示模型提供的数据。通常是某种模板语言，如前面提到的 JSP 页面。
+* C 控制器，主控逻辑，处理请求，对接业务逻辑，输出模型和视图。
+
+前面提到应尽量减少 JSP 中的 java 代码，MVC 模式就是最佳实践之一。
+JSP 中的业务逻辑抽取到控制器，输出直接的展示数据作为模型，JSP 只需要包含简单的数据展示控制逻辑，主要是简单的分支和循环。
 
