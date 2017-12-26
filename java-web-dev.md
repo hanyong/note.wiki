@@ -2,25 +2,26 @@ Java Spring Web 开发进化史
 ===
 
 Web 开发哪家强, 牧童遥指 Java Servlet。
-Servlet 容器实现了 HTTP 连接管理，请求解析，响应构造等逻辑，
+
+Servlet 容器提供接受 HTTP 连接，解析请求，构造响应等逻辑，
 开发者只需要实现一个 Servlet 方法，可能只有几行代码，即可提供一个 HTTP 服务。
 
 大学时开始接触 Java Servlet 和 Spring，算起来已有 10 年。
-那时候的学习经验和技术栈，却一直用到现在。
 那时候 Spring 还是 `2.0/2.5` 版本，Maven 还没有出现。
-这些年来 Java 和 Spring 有了许多长足的进步，[Vert.x](http://vertx.io/) 等新框架也开始流行。
-理解这些技术的思想和设计，可以帮助我们开发优秀的程序，做出正确决策。
-本文尝试从传统的 Java Servlet 开发讲起，梳理这些年 Java Spring Web 开发的演变和进步，也是对自我学习的梳理和重温。
+这些年来 Java 和 Spring 都有许多长足的进步，[Vert.x](http://vertx.io/) 等新框架也开始流行。
+那时候的学习经验和技术栈，却一直用到现在。
+理解这些技术的思想和设计，有助于我们开发优秀的程序，做出正确决策。
+本文尝试从传统 Java Servlet 开发讲起，梳理这些年来 Java Spring Web 开发的演变和进步，也是对自我学习知识体系的梳理和重温。
 本文示例代码在 github 上 [java-web-dev](https://github.com/hanyong/java-web-dev)。
 
 ## Java Servlet 快速开发
 
 Java Servlet 是 JavaEE 的一部分, 是拿来卖钱的商业产品。
-也有许多成熟流行的免费开源实现，如 tomcat， jetty 等。
+同时也有 tomcat, jetty 等许多许多成熟流行的免费开源实现。
 
-如前面所说，Servlet 容器实现了 HTTP 连接管理，请求解析，响应构造等逻辑，
-真正的 HTTP 请求处理逻辑定义为 Servlet 接口，即 `javax.servlet-api`，由应用开发者实现。
-如一个最简单的 HTTP 服务只需要实现 `HttpServlet` 的 `doGet()` 方法即可。
+如前文所说，Servlet 容器实现了 HTTP 处理基础框架，
+最终的 HTTP 请求处理逻辑定义为 Servlet 接口，即 `javax.servlet-api`，由应用开发者实现。
+如一个最简单的 HTTP 服务只需几行代码实现 `HttpServlet` 的 `doGet()` 方法即可。
 
 ```java
 public class HelloServlet extends HttpServlet {
@@ -38,12 +39,11 @@ public class HelloServlet extends HttpServlet {
 }
 ```
 
-* Java Servlet 也采用了面向接口编程的设计，通过 Servlet API 将应用与容器解耦，
-应用开发时只需要依赖 `javax.servlet-api`，不需要依赖具体容器。
-* `HttpServlet` 包含多个方法, 对应不同的 HTTP 方法, 如 GET, POST 等, 默认实现为返回错误。
-如果希望 GET, POST 返回相同的结果, 可提供一个公共方法让两者直接调用, JSP 即是这样做的。
-* Servlet 方法（如 `doGet()`）返回后 Servlet 容器会自动构造响应返回给客户端。
-不需要调 `out.flush()`，其表示立即将当前响应发送到客户端，将导致使用 chunked 传输编码。
+* Java Servlet 采用面向接口编程的设计，将应用与容器解耦，应用开发时只需要依赖 `javax.servlet-api`，不需要依赖具体容器。
+* `HttpServlet` 的 `service()` 方法将不同的 HTTP 请求类型拆分到不同的方法，如 `doGet()`, `doPost()` 等，默认实现为返回错误。
+如果希望 GET, POST 返回相同的结果, 可再提供一个公共方法让两者直接调用, JSP 即是这样做的。
+* Servlet 方法返回后 Servlet 容器会自动构造响应返回给客户端。
+不需要调 `out.flush()`，其表示立即将当前响应输出发送到客户端，将导致使用 chunked 传输编码。
 
 一个 Java webapp 可打包为一个文件夹（或 war 包），结构如下：
 
@@ -57,13 +57,13 @@ webapp/
 ```
 
 * 这个文件夹下的文件通常被作为静态资源访问（tomcat 下把应用根目录叫做 `docBase`）。
-* `WEB-INF` 是个特殊的目录, 不会被作为静态资源访问，这个目录下通常包含应用配置（`web.xml`及其他配置），类（`classes`）和依赖库（`lib`）等文件。
+* `WEB-INF` 是个特殊的目录, 不会被作为静态资源访问，这个目录下包含应用配置，类（`classes`）和依赖库（`lib`）等文件。
 `javax.servlet-api` 等依赖库由容器提供，不需要打包到应用，Maven 中使用 `provided` scope 识别。
-* `web.xml` 是 Java webapp 的核心配置文件，在传统 Java webapp 中是必不可少的，用于配置应用 Listener，Servlet，Filter 等。
-* Maven 项目默认使用 `src/main/webapp` 作为应用根目录，保存应用静态资源和配置等。
+* `web.xml` 是 Java webapp 的核心配置文件，在传统 Java webapp 中是必不可少的，包含应用配置和 Listener，Servlet，Filter 等配置。
+* Maven 项目默认使用 `src/main/webapp` 作为应用根目录，包含静态资源和配置等。
 打包应用时只需要在此目录（Maven 将其拷贝到打包目录）下添加类和依赖库即可。
 
-`web.xml` 示例配置如下：
+配置上述 Servlet `web.xml` 示例如下：
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -82,7 +82,7 @@ webapp/
 </web-app>
 ```
 
-* 该配置创建了一个名为 `hello` 的 Servlet, 映射访问 URL `/hello` 的请求由此 Servlet 处理。
+* 创建一个名为 `hello` 的 Servlet, 映射 URL 请求 `/hello` 由此 Servlet 处理。
 
 * Servlet 通常是单例，可使用 `<init-param>` 进行简单 `name/value` 对配置，`Servlet.init(ServletConfig config)` 方法可获取配置。
 
@@ -95,9 +95,9 @@ webapp/
 
 * 由此可知, 无法实现精确匹配根路径，`/` 会被识别为默认匹配。可使用 `<welcome-file-list>` 配置根路径默认访问的页面。
 
-至此，HelloServlet 示例程序开发完毕，代码见 tag `servlet`。
+至此，HelloServlet 示例程序即开发完毕，代码见 tag `servlet`。
 
-如何运行呢？可以在 Servlet 容器（如 `tomcat`）中部署 webapp。
+如何运行呢？
 
 * 早期计算机资源十分珍贵，为了灵活性和共享节约资源，Servlet 容器被设计为可部署多个 webapp。
 
@@ -107,7 +107,8 @@ webapp/
 
 * 每个 webapp 有一个独立的 ClassLoader，不同应用之间的类和依赖库相互隔离。
 
-打包应用，拷贝到 tomcat `webapps` 目录下命名为 `ROOT`，启动 tomcat。
+打包应用，拷贝到 tomcat `webapps` 目录下命名为 `ROOT`，启动 tomcat 即自动完成应用部署。
+
 访问应用测试结果如下：
 
 ```sh
@@ -118,7 +119,7 @@ $ curl localhost:8080/hello?name=java
 Hello Servlet java
 ```
 
-这是传统的部署 webapp 方式，需要先打包应用，但线上应用部署频率不高，长久以来都在采用这种方式部署。
+这是传统的部署 webapp 的方式，需要先打包应用，但线上应用部署频率不高，长久以来都在采用这种部署方式。
 开发测试环境需要频繁修改代码重新部署时，就显得极为不方便了。
 
 ## 嵌入式 tomcat
