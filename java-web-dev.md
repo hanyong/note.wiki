@@ -128,16 +128,16 @@ Hello Servlet java
 
 * 许多 IDE 插件尝试自动化重新打包部署的过程, 然而都做的不好用。
 
-* tomcat 7.0 有个 [virtual webapp](https://tomcat.apache.org/tomcat-7.0-doc/config/context.html#Virtual_webapp) 的功能（tomcat 8.5 貌似没看到相关文档），
-旨在不打包应用的情况下直接部署 webapp，然而需要书写 context 配置文件，特别是写 classpath，难以直接使用。
-使用类似原理开发的 eclipse run-jetty-run 插件相对好用一些。
+* tomcat 7.0 有个 [virtual webapp](https://tomcat.apache.org/tomcat-7.0-doc/config/context.html#Virtual_webapp) 的功能（tomcat 8.5 貌似没看到相关文档？），
+旨在不打包应用的情况下直接部署 webapp，然而需要书写 context 配置文件，特别是构造 classpath，难以直接使用。
+eclipse run-jetty-run 插件使用类似原理开发，相对好用一些。
 
 然而这些方法还有一些缺点：
 
-* 容器 jar 包不由 IDE 管理, 需要调试到容器内部代码时比较麻烦。
-* 容器是外部化的，需要额外维护开发环境与线上环境 Servlet 容器版本与配置的一致性，否则可能环境不一致导致问题。
+* 容器 jar 包不由 IDE 管理, 需要调试容器内部代码时比较麻烦。
+* 容器是外部化的，需要额外维护开发环境与线上环境 Servlet 容器版本与配置一致，避免环境不一致导致问题。
 前面提到 Servlet 设计使用 API 将容器与应用解耦，标准应用可以不关心容器环境，但保持环境一致更加万无一失。
-标准化仍然有其意义，方便更新、迁移容器环境。
+标准化仍然有重要意义，方便更新、迁移容器环境。
 * 即使容器版本一致，部署方式不同也是环境不一致的一个风险，如开发插件构造的 classpath 与容器启动 webapp 的 classpath 可能有差异或 jar 包顺序不同。
 
 为了解决这些问题，另一种思路是，不再把容器当做一个外部平台，而是当成一个 3 方库，以开发普通 java 应用的方式把 servlet 容器的能力引入进来。
@@ -159,14 +159,14 @@ tomcat 和 jetty 都支持这种方式，叫做嵌入式运行。
 ```
 
 * 我们使用 spring-boot 管理依赖版本。
-从开源软件上下游的角度看，第 3 方软件是 spring-boot 的上游，spring-boot 帮助我们筛选和组织常用软件的使用版本，并在某种程度保证其兼容性。
-我们只需要关心需要什么依赖，不用关心版本。
-* `spring-boot-starter-tomcat` 包含使用嵌入式 tomcat 通常需要的软件包，引入这个依赖即可。其包含（依赖）`tomcat-embed-core` 等依赖。
+从开源软件上下游的角度看，3 方软件是 spring-boot 的上游，spring-boot 帮助我们筛选和组织常用软件的版本，并在某种程度上保证其兼容性。
+我们只关心需要的依赖，不用关心其版本。
+* `spring-boot-starter-tomcat` 包含使用嵌入式 tomcat 通常需要的软件包，其包含（依赖）`tomcat-embed-core` 等。
 * 嵌入式 tomcat（groupId `org.apache.tomcat.embed`）是对 tomcat 代码的重新组织打包，`tomcat-embed-core` 是其核心组件的杂合包, 包含 servlet api, catalina engine 等内容。
 最简方式使用嵌入式 tomcat 只需要引入这一个依赖即可。
-* spring-boot 已不推荐使用 JSP，但我们按传统方式使用 tomcat 时默认会启用 JSP 支持，所以我们手动引入 JSP 功能所需依赖 `tomcat-embed-jasper` 。
-* tomcat 自己重写了 servlet-api 而没有依赖标准 servlet API 包 `javax.servlet-api`，-可以去掉这个标准依赖以避免 API 版本不一致冲突，- 
-但 spring-boot 应该帮我们考虑了依赖兼容问题，使用标准 API 包应该没问题。
+* spring-boot 已不推荐使用 JSP，但我们按传统方式使用 tomcat 时默认会启用 JSP 支持，所以我们手动引入 JSP 功能需要的依赖 `tomcat-embed-jasper` 。
+* tomcat 自己重写了 servlet-api 而没有依赖标准 `javax.servlet-api`，-可以去掉这个标准依赖避免 API 版本不一致冲突，- 
+但 spring-boot 帮我们考虑了依赖兼容问题，使用标准 API 包没有问题。
 使用 tomcat 7.0 时发现标准 API 包某些注释比 tomcat servlet-api 详细。
 
 启动嵌入式 tomcat 基本代码如下:
@@ -191,17 +191,17 @@ public class TomcatBootstrap {
 嵌入式运行时应该没有安装目录的概念，调用 `tomcat.setBaseDir()` 设置运行实例目录。
 * 嵌入式运行时通常只部署一个 webapp，调用 `tomcat.getHost().setAutoDeploy(false)` 关闭自动部署 `webapps` 目录下的应用。
 * 手动设置要部署的 webapp，tomcat 提供了两个方法。
-	* `addWebapp()` 与传统 tomcat 独立运行时部署 webapp 的行为一致。使用默认 `web.xml`，默认开启 JSP 支持，加载 `WEB-INF/web.xml`。
+	* `addWebapp()` 与传统 tomcat 独立运行时部署 webapp 的行为一致。加载默认 `web.xml`，默认支持 JSP ，加载 `WEB-INF/web.xml`。
 	* `addContext()` 完全编程化的方式设置 Context。不使用默认 `web.xml`，默认不支持 JSP，也不会使用 `javax.servlet.ServletContainerInitializer`。
 	这里我们使用传统的 `addWebapp()`。
 * webapp 路径，即 docBase，使用相对路径时默认是相对 tomcat `webapps` 目录，所以我们使用绝对路径设置，这样不用关心 `webapps` 路径。
-* 设置完成后调用 `tomcat.start()`，启动 tomcat 开始应用部署。
+* 设置完成后调用 `tomcat.start()`，启动 tomcat 部署上述手动添加的应用。
 * tomcat 所有线程都是 daemon 线程，在非 daemon 线程（这里即主线程）调用 `tomcat.getServer().await()` 等待，避免 JVM 退出。
-* tomcat 默认会为每个 webapp 创建一个 ClassLoader，我们这样部署时 `WEB-INF` 目录下没有 classes 和 lib 目录,
+* tomcat 默认为每个 webapp 创建一个 ClassLoader，这里 `WEB-INF` 目录下没有 classes 和 lib 目录,
 实际上所有类都是用 tomcat 的 ClassLoader (这里即系统 ClassLoader) 加载的。
 嵌入式运行时通常只有一个 webapp，暂不考虑类隔离问题。
 
-程序启动后可看到 tomcat 日志输出, 启动完成即可成功访问应用。
+程序启动后可看到 tomcat 日志输出, 应用部署完成后即可成功访问。
 
 嵌入式 tomcat 是否设置了系统属性 `catalina.base` 呢？修改 HelloServlet 打印系统属性：
 
