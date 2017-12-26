@@ -466,7 +466,6 @@ Spring 也支持使用 `ServletWrappingController` 创建和管理传统 Servlet
 Spring `DispatcherServlet` 同时解决了这两个问题。
 其通常作为一个传统 Servlet 在 Servlet 容器中配置，承接了 Spring 想要处理的所有请求，
 同时创建 Spring 容器，然后在 Spring 中重新分发请求。
-Spring 使用 `HandlerMapping` 分发请求，类似 Servlet 容器中的 `url-pattern`，但更灵活强大。
 
 这里我们看到应用架构上的一个分层，Servlet 容器负责前端接受请求和回写响应，Spring 负责后端应用管理，
 同时抢走了 Servlet 创建，请求分发等这些功能，并做的更强更好。
@@ -499,7 +498,7 @@ Spring 容器内部可能还需要进行多层应用架构拆分。
 * 可配置 `ContextLoaderListener`　创建一个 root ApplicationContext 作为 servelt spring 容器的 parent。
 root 容器包含业务组件，servlet spring 容器包含 servlet 相关组件，这是一种典型的分层结构。
 * 一个 webapp 可配置多个 DispatcherServlet，划分前端模块。
-* url-pattern 配置 `/*` 即所有请求都由 spring 处理。
+* url-pattern 配置 `/*` 使所有请求都由 spring 处理。
 
 创建 spring 配置文件 `spring-servlet.xml` 内容如下：
 
@@ -522,10 +521,12 @@ root 容器包含业务组件，servlet spring 容器包含 servlet 相关组件
 
 * 示例代码中使用了 `@Autowired` 注解自动注入依赖，创建 `AutowiredAnnotationBeanPostProcessor` 识别处理此注解。
 * spring http request handler 有多种形式，使用 `HandlerAdapter` 适配不同形式的 handler。
-默认支持 HttpRequestHandler，不支持 Servlet。添加 SimpleServletHandlerAdapter 支持 Servlet。
+默认支持 HttpRequestHandler，不支持 Servlet。
+配置 SimpleServletHandlerAdapter 支持 Servlet，同时会阻止默认支持 HttpRequestHandler，如有需要可再显式配置 `HttpRequestHandlerAdapter`。
 * Servlet 中的业务逻辑剥离到 MessageService，在 Spring 中配置创建此服务组件。
 * Spring 使用 `HandlerMapping` 路由请求，默认包含 `BeanNameUrlHandlerMapping`，即将 bean 名字对应的 URL 路由到此 bean 处理。
-创建 "/hello" bean 处理此 URL。
+还可以配置 `SimpleUrlHandlerMapping` 按 ant path pattern 路由请求，类似 Servlet 容器中的 `url-pattern` 但更灵活强大。
+这里创建 "/hello" bean 处理此 URL。
 * HelloServlet 是一个 HttpServletBean，需要显式声明执行 `initServletBean()` 初始化。
 Servlet 容器创建 HttpServletBean 时会设置 ServletConfig 并执行 `init()`，
 在 spring 中创建时，没有 ServletConfig，不能执行 `init()`，应执行 `initServletBean()`，相关依赖使用 bean property 设置。
@@ -570,14 +571,101 @@ public class HelloServlet extends HttpServletBean {
 
 至此，使用 spring 开发完成，代码见 tag `spring`。
 
-## Spring MVC
+## Spring Web MVC
 
-Spring MVC　是最常见的使用方式之一：
+Spring Web MVC　是最常见的应用场景之一：
 
-* Model 模型，展示视图所需要的数据，一些项目里也叫 VO 。通常是普通 java 对象 POJO 。
-* View 视图，展示 HTML 页面等响应内容。展示模型提供的数据。通常是某种模板语言，如前面提到的 JSP 页面。
-* Controller 控制器，主控逻辑，处理请求，对接业务逻辑，输出模型和视图。是一种 spring http request handler。
+* Model 模型，视图展示的数据。呈现为 Map，key 为字符串，value 通常为普通 java 对象 POJO，一些项目里也叫 VO，表示展示视图所需的数据。
+* View 视图，展示 HTML 页面等响应内容。展示模型提供的数据，通常是某种模板语言，如 JSP 页面等。
+* Controller 控制器，主控逻辑。处理请求，对接业务逻辑，输出模型和视图。是一种 http request handler。
 
-前面提到应尽量减少 JSP 中的 java 代码，MVC 模式就是最佳实践之一。
-JSP 中的业务逻辑抽取到控制器，控制器输出直接的展示数据作为模型，JSP 只需要包含简单的数据展示控制逻辑，主要是简单的分支和循环。
+前文提到应尽量减少 JSP 中的 java 代码，MVC 模式就是最佳实践之一。
+JSP 中的业务逻辑抽取到控制器，控制器输出直接的展示数据作为模型，JSP 只需要包含简单的数据展示逻辑，主要是简单的分支和循环。
+controller 可以有多种形式，最直接的形式是 `Controller` 接口，其与 `HttpRequestHandler` 的主要区别是返回类型为 `ModelAndView`，
+这是 Model 对象和 View 对象的组合，MVC 框架将其渲染成响应内容。
+应用 Controller 通常应继承 `AbstractController`。
+spring 默认支持使用 JSP 页面作为 View，这是 Servlet 容器默认支持的资源类型，因此叫做 `InternalResourceView`。
+使用 JSP 作为 View 时，Model 注入为 request attribute，因此可直接使用 JSP EL 表达式访问。
+
+前面配置了所有请求都由 spring 处理，spring 默认不能支持 JSP 页面，可手动创建 jsp servlet 支持。
+或通过更长的 `url-pattern` 路径将一个子目录下的 URL 匹配给 Servlet 容器默认的 jsp servlet 处理，`web.xml` 添加配置如下：
+
+```xml
+	<servlet-mapping>
+		<servlet-name>jsp</servlet-name>
+		<url-pattern>/WEB-INF/jsp/*</url-pattern>
+	</servlet-mapping>
+```
+
+* `/WEB-INF/` 下的路径不能直接访问，但 spring 渲染 View 时可转发请求到此路径下。
+`/WEB-INF/jsp/` 是存放非直接渲染的 JSP 页面的常用子目录。
+
+controller 中可直接创建并返回 View：
+
+```java
+		InternalResourceView view = new InternalResourceView("/WEB-INF/jsp/hello.jsp");
+		return new ModelAndView(view, "value", value);
+```
+
+为了简化设置 view，spring 又引入了 `ViewResolver`　的概念，
+只需指定 view name 即可自动解析到具体的 View，并且可以做的更加智能，
+如 `InternalResourceViewResolver` 可根据 classpath 中是否有 JSTL 类决定使用 `InternalResourceView` 还是其扩展的 `JstlView`。
+
+最终 HelloController 示例代码如下：
+
+```xml
+public class HelloController extends AbstractController {
+
+	@Autowired
+	protected MessageService messageService;
+
+	@Override
+	protected ModelAndView handleRequestInternal(HttpServletRequest request, HttpServletResponse response)
+			throws Exception {
+		String key = request.getParameter("key");
+		String value = messageService.getMessage(key);
+		return new ModelAndView("hello", "value", value);
+	}
+
+}
+```
+
+`hello.jsp` 移动到 `/WEB-INF/jsp/` 目录下，更新内容如下：
+
+```jsp
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page session="false" trimDirectiveWhitespaces="true"%>
+<%@ taglib prefix="app" tagdir="/WEB-INF/tags/"%>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Hello</title>
+</head>
+<body>
+<app:hello value="${value}"/>
+</body>
+</html>
+```
+
+* 其中 java 代码已经移除，直接使用 EL 表达式访问模型变量。
+
+spring 配置 `spring-servlet.xml` 添加 bean 配置如下：
+
+```xml
+	<bean class="org.springframework.web.servlet.mvc.SimpleControllerHandlerAdapter"/>
+	
+	<bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+		<property name="prefix" value="/WEB-INF/jsp/"></property>
+		<property name="suffix" value=".jsp"></property>
+	</bean>
+
+	<bean id="/hello" class="com.example.javawebdev.HelloController"></bean>
+```
+
+* 添加 `SimpleControllerHandlerAdapter` 支持使用 Controller 作为 http request handler。
+* 配置 InternalResourceViewResolver，有多个 resolver 时其应该作为最后一个，无条件将 view name 转为对应的 jsp 资源。
+* 原 HelloServlet bean 改名，配置 HelloController 处理 "/hello" 请求。
+
+代码见 tag `spring-webmvc`。
 
