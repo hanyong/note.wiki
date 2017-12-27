@@ -420,7 +420,7 @@ spring-boot 中管理的 JSTL 依赖是 `org.eclipse.jetty:jstl`，其直接依�
 前面提到使用 tld taglib 时声明前缀和 URI。URI 如何关联 tld 呢？
 * 容器部署 webapp 时自动扫描 classpath `/META-INF` 下的 tld 文件，其中记录了其关联 URI。
 tomcat 中通过 `org.apache.jasper.servlet.TldScanner.scanJars()` 扫描 tld 文件。
-显然这个扫描浪费启动时间，而现在 tld 很少使用，应考虑关掉。
+显然这个扫描浪费启动时间，而现在 tld 很少使用，可配置 tomcat 关闭相关扫描，参考 [FasterStartUp](https://wiki.apache.org/tomcat/HowTo/FasterStartUp)。
 * `web.xml` 中可通过 `jsp-config/taglib` 配置 URI 与 tld 文件路径的关联关系。
 
 tld taglib 的主要目的是替换掉 JSP 中的 java 代码，这样可能对编辑器更友好（标签组织比零散任意的 java 代码更结构化?），代码更容易维护。
