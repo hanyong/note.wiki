@@ -67,5 +67,8 @@ StartupWMClass=eclipse-java
 
 * 应用 Spring Tools 推荐的 M2E 配置（JDT 配置不需要）。
 * Java Code Style Formatter 设置 "Eclipse [built-in-fixed]"，Line Wrapping 勾选上 "Never join already wrapped lines" 。
-* Java Content Assist 页 Insertion 选择 "Completion overwrites" 。
+* Java Content Assist 页：
+	* Insertion 选择 "Completion overwrites" 。
+	* 取消勾选 "Inert single proposals automatically" 。
+	* 取消勾选 "Use static imports" 。
 
