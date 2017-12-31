@@ -716,7 +716,36 @@ Spring 配置外部化是将常用的组件配置抽取到独立的外部属性�
 
 ## 简化配置：更大粒度的组件
 
-spring 的组件拆分非常细致，这使我们可以灵活的选择组件，精确的控制细节。
+Spring 的组件拆分非常细致，这使我们可以灵活的选择组件，精确的控制细节。
 但这也有一些不足，我们需要了解很多组件的细节，配置很多东西，开发多个应用时还会有大量重复的配置编写工作。
+如当前一个简单 Hello World 程序已经定义了一堆 bean。
+添加 AppRefreshedListener 打印 bean 列表，可见除了配置文件定义的 bean 外，
+还有 environment, lifecycleProcessor 等若干基本功能 bean，当前共 19 个 bean。
+
+一种解决办法是提供更大粒度的组件，按典型用法将若干组件组合成一个更大粒度的组件，减少用户需要关心和配置的组件数量。
+Spring 提供了一些 XML 标签来简化配置。
+如 Spring 提供了若干个支持注解的标准组件，`AutowiredAnnotationBeanPostProcessor` 只是其中一个，
+使用 `<context:annotation-config />` 即可将这些组件全部引入。
+使用此标签替换 AutowiredAnnotationBeanPostProcessor 定义，容器中 bean 数量增加到 24 个。
+
+## Spring 注解配置
+
+简化配置的另一个办法是使用注解配置。
+配置 `<context:component-scan>` 添加在 classpath 上扫描注解配置 bean　的功能。
+
+```xml
+	<context:component-scan base-package="com.example.javawebdev"></context:component-scan>
+```
+
+类定义上添加 bean 定义注解，即可替代配置文件中相关 bean 定义。
+如 `HelloController` 上添加 `@Controller("/hello")`，即表示使用此类定义一个名为 "/hello" 的 bean，其角色为 controller。
+也可以使用无指定角色的 `@Component` 注解。
+`@Value` 注解可使用占位符引用外部属性配置。
+注意 `${}` 是占用符，`#{}` 是 Spring 表达式（SpEL）。
+
+使用注解配置可以减少很多 XML 配置，应用配置维护更加简单。
+示例代码见 tag `spring-annotation`。
+
+## Java 配置
 
 
