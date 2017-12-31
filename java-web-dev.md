@@ -1,15 +1,17 @@
 Java Spring Web 开发进化史
 ===
 
+时间：2017-12-09
+
 Web 开发哪家强, 牧童遥指 Java Servlet。
 
-Servlet 容器提供接受 HTTP 连接，解析请求，构造响应等逻辑，
+Servlet 容器提供了接受和管理 HTTP 连接，解析请求，构造响应等逻辑，
 开发者只需要实现一个 Servlet 方法，可能只有几行代码，即可提供一个 HTTP 服务。
 
 大学时开始接触 Java Servlet 和 Spring，算起来已有 10 年。
 那时候 Spring 还是 `2.0/2.5` 版本，Maven 还没有出现。
 这些年来 Java 和 Spring 都有许多长足的进步，[Vert.x](http://vertx.io/) 等新框架也开始流行。
-那时候的学习经验和技术栈，却一直用到现在。
+那时候的学习经验和技术栈，却一直受用到现在。
 理解这些技术的思想和设计，有助于我们开发优秀的程序，做出正确决策。
 本文尝试从传统 Java Servlet 开发讲起，梳理这些年来 Java Spring Web 开发的演变和进步，也是对自我学习知识体系的梳理和重温。
 本文示例代码在 github 上 [java-web-dev](https://github.com/hanyong/java-web-dev)。
@@ -667,5 +669,54 @@ spring 配置 `spring-servlet.xml` 添加 bean 配置如下：
 * 配置 InternalResourceViewResolver，有多个 resolver 时其应该作为最后一个，无条件将 view name 转为对应的 jsp 资源。
 * 原 HelloServlet bean 改名，配置 HelloController 处理 "/hello" 请求。
 
-代码见 tag `spring-webmvc`。
+至此，使用 spring webmvc 开发完成，代码见 tag `spring-webmvc`。
+
+## Spring 配置外部化
+
+Spring 配置文件包含了应用组件、依赖、组件配置等全部元信息，
+Spring 配置外部化是将常用的组件配置抽取到独立的外部属性配置文件中。
+这样的好处是：
+
+* 配置项收集到一起，不用关注组件定义等信息，管理维护更简单方便。
+* 应用在不同环境运行时，组件定义都一样，只有配置不一样，只需要使用不同的属性配置文件即可。
+
+使用方式：
+
+* 传统使用 `PropertyPlaceholderConfigurer` 组件，这是一个 `BeanFactoryPostProcessor`，对 bean 配置中的占位符进行替换。
+* Spring 3.1 已不建议使用 `PropertyPlaceholderConfigurer`，定义了增强版的 `PropertySourcesPlaceholderConfigurer`，
+支持使用多个 PropertySource，支持优先级排序。
+* Spring 3.1 还为 ApplicationContext 定义了 Environment，支持属性值解析。
+* Spring 4.1 还定义了 `YamlPropertiesFactoryBean`，支持从 YAML 配置文件加载属性配置。
+
+使用 web.xml 定义 DispatcherServlet 时不支持配置 Environment，添加 PropertySourcesPlaceholderConfigurer bean 配置如下：
+
+```xml
+	<bean class="org.springframework.context.support.PropertySourcesPlaceholderConfigurer">
+		<property name="properties">
+			<bean class="org.springframework.beans.factory.config.YamlPropertiesFactoryBean">
+				<property name="resources">
+					<list>
+						<value>classpath:application.yml</value>
+					</list>
+				</property>
+			</bean>
+		</property>
+	</bean>
+```
+
+* 未显式指定 `propertySources` 时默认会加载 spring Environment 即本地配置。
+* 可以加载指定配置文件，但默认只支持 properties 和 XML 配置文件，不支持 YAML。
+* 可以直接指定 properties，这里我们使用 YamlPropertiesFactoryBean 加载 YAML 配置。
+* spring 在 web 环境默认从 webapp 下加载资源，这里显式指定加载 classpath 资源。
+
+为 MessageService 添加一个配置 `prefix`，在 `application.yml` 中配置。
+配置 bean 时使用占位符引用配置。
+
+至此，使用 spring 外部化配置开发完毕，代码见 tag `spring-placeholder`。
+
+## 简化配置：更大粒度的组件
+
+spring 的组件拆分非常细致，这使我们可以灵活的选择组件，精确的控制细节。
+但这也有一些不足，我们需要了解很多组件的细节，配置很多东西，开发多个应用时还会有大量重复的配置编写工作。
+
 
