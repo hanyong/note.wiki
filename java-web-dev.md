@@ -525,8 +525,8 @@ root 容器包含业务组件，servlet spring 容器包含 servlet 相关组件
 
 * 示例代码中使用了 `@Autowired` 注解自动注入依赖，创建 `AutowiredAnnotationBeanPostProcessor` 识别处理此注解。
 * spring http request handler 有多种形式，使用 `HandlerAdapter` 适配不同形式的 handler。
-默认支持 HttpRequestHandler，不支持 Servlet。
-配置 SimpleServletHandlerAdapter 支持 Servlet，同时取代了默认支持 HttpRequestHandler 的 `HttpRequestHandlerAdapter`。
+HttpRequestHandlerAdapter 支持 HttpRequestHandler。
+配置 SimpleServletHandlerAdapter 支持 Servlet。
 * Servlet 中的业务逻辑剥离到 MessageService，在 Spring 中配置创建此服务组件。
 * Spring 使用 `HandlerMapping` 路由请求，默认包含 `BeanNameUrlHandlerMapping`，即将 bean 名字对应的 URL 路由到此 bean 处理。
 还可以配置 `SimpleUrlHandlerMapping` 按 ant path pattern 路由请求，类似 Servlet 容器中的 `url-pattern` 但更灵活强大。
@@ -748,11 +748,13 @@ Spring 提供了一些 XML 标签来简化配置。
 
 * `AnnotationConfigApplicationContext` 和 `AnnotationConfigWebApplicationContext`
 默认会启用注解配置功能，不需要手动配置注解处理组件。
-注意后者是 `AbstractRefreshableApplicationContext`，前者不是。
+注意后者是 `AbstractRefreshableApplicationContext`，前者不是，
+因为后者使用 `contextConfigLocation` 指定了入口类，可以 refresh 。
 * 可使用 `@ImportResource` 注解引用 Spring 组件配置文件。
 
 优点：
-* 使用注解可以减少很多 XML 配置，应用配置维护更加简单。
+* 一些人认为使用 XML 配置较麻烦，不方便维护。
+使用注解可以减少很多 XML 配置，应用配置维护更加简单。
 
 缺点：
 * 使用 `@Component` 等组件注解需要入侵类代码，相当于硬编码组件定义，使用不够灵活。
@@ -762,6 +764,154 @@ Spring 提供了一些 XML 标签来简化配置。
 
 改造示例代码使用注解，结果见 tag `spring-annotation`。
 
-## Java 配置
+## Spring Java 配置
 
+Spring Java 配置对注解配置进行了扩展和增强：
+* 一些较复杂的配置难以使用注解配置，如示例中的 `PropertySourcesPlaceholderConfigurer`。
+* 一些更复杂的场景使用注解和配置文件都不方便配置，可以直接写 Java 实现，简单自然。
+
+传统的 `FactoryBean` 也是使用 Java 代码创建 bean，但有几点不同：
+* 一个 FactoryBean 只能创建一个 bean，但可以是原型或单例。
+* FactoryBean 类型会被 spring 特殊对待，不能作为普通 bean 类型使用和匹配。spring 会先将其创建出来，再通过 `getObjectType()` 看真正的 bean 类型。
+* FactoryBean 创建原型 bean　时，无论原型 bean 是否被实例化 FactoryBean 都会被创建出来，spring 通过其 `isSingleton()` 检查 bean scope。
+* FactoryBean 创建原型 bean　时，因为 `getObject()` 没有参数，所以其定义的原型 bean 实例化不能带参数。
+
+Java 配置用法：
+* 使用 `@Configuration` 定义一个 configuration 组件，其方法上可添加 `@Bean`　注解。
+* Spring 装配 configuration 组件后，调用其 `@Bean` 方法创建新的 bean。
+从依赖关系上说，其创建的 bean 都依赖它，所以 configuration 组件不要依赖（直接或间接）其创建的组件，避免循环依赖。
+* 使用 Java 配置后可完全消除 Spring 组件配置文件。通常使用一个 `@Configuration` 类作为创建 ApplicationContext 的入口。
+
+要完全去掉 spring 组件配置文件，可配置 DispatcherServlet 使用 AnnotationConfigWebApplicationContext：
+
+```xml
+	<servlet>
+		<servlet-name>spring</servlet-name>
+		<servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+		<init-param>
+			<param-name>contextClass</param-name>
+			<param-value>org.springframework.web.context.support.AnnotationConfigWebApplicationContext</param-value>
+		</init-param>
+		<init-param>
+			<param-name>contextConfigLocation</param-name>
+			<param-value>com.example.javawebdev.AppContextConfig</param-value>
+		</init-param>
+		<load-on-startup>1</load-on-startup>
+	</servlet>
+```
+
+* 其中 contextConfigLocation 配置了入口类名。
+
+将 `spring-servlet.xml` 翻译为 java 配置如下：
+
+```java
+@Configuration
+@ComponentScan
+@Import({
+	org.springframework.web.servlet.handler.SimpleServletHandlerAdapter.class,
+	org.springframework.web.servlet.mvc.SimpleControllerHandlerAdapter.class,
+})
+public class AppContextConfig {
+
+	@Bean
+	public PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer(@Value("classpath:application.yml") Resource resource) {
+		PropertySourcesPlaceholderConfigurer config = new PropertySourcesPlaceholderConfigurer();
+		YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+		yaml.setResources(resource);
+		yaml.afterPropertiesSet();
+		config.setProperties(yaml.getObject());
+		return config;
+	}
+	
+	@Bean
+	public InternalResourceViewResolver internalResourceViewResolver() {
+		InternalResourceViewResolver resolver = new InternalResourceViewResolver();
+		resolver.setPrefix("/WEB-INF/jsp/");
+		resolver.setSuffix(".jsp");
+		return resolver;
+	}
+	
+}
+```
+
+* AnnotationConfigWebApplicationContext 默认启用了注解支持，不需要 `<context:annotation-config />`。
+* `<context:component-scan>` 替换为 @ComponentScan　注解，@ComponentScan 可自动探测扫描被注解类所在 package，使用更方便简单。
+* SimpleServletHandlerAdapter 等简单 bean 直接使用 @Import 引入即可。
+* 最后两个 bean 使用 @Bean 方法定义。
+* @Value 支持将配置文本转为 java 对象。
+* 前面我们提到使用更大粒度的组件可以简化配置，使用 Java 配置可以更方便的定义和使用更大粒度的组件，并且可以更方便灵活的自定义配置，
+如可使用 `WebMvcConfigurationSupport` 或 `@EnableWebMvc` 方便的引入和配置 spring webmvc 相关组件。
+
+上例中手动创建初始化了 YamlPropertiesFactoryBean，这不是最佳实践，应交由 spring 管理。
+组件配置文件可定义匿名 bean 作为参数，java 配置没有类似功能（？），可定义并实例化原型 bean 作为替代。
+
+* YamlPropertiesFactoryBean 是特殊 bean，其使用上有一些地方需要注意。
+* PropertySourcesPlaceholderConfigurer 是 BeanFactoryPostProcessor，是基础组件。
+为减少创建基础组件的影响，应将其及其必须依赖移动到单独的配置中。
+* 创建基础组件时注解相关 PostProcessor 等还未创建，其及其依赖不能使用相关注解。
+* **相关注意细节参考代码注释。**
+
+PropertySourcesPlaceholderConfigurer 及其依赖移动到单独配置，定义如下：
+
+```java
+@Configuration
+public class AppPlaceholderConfig extends ApplicationObjectSupport {
+	
+	/**
+	 * YAML {@link Properties} 原型 bean。<br/>
+	 * 此原型 bean 实例化返回 FactoryBean， spring 进一步处理后得到 Properties。<p/>
+	 * 
+	 * 返回类型只能使用 Object：
+	 * <ul>
+	 * 	<li>bean 类型是 Properties，但 Java 代码层面是返回 FactoryBean，返回类型不能用 Properties。</li>
+	 * 	<li>此处 FactoryBean 是原型 bean 实例化的结果 bean，不是用 FactoryBean 定义 bean，返回类型不能用 FactoryBean。</li>
+	 * 	<li>实际上 spring 会对此方法进行增强，增强后将自动把 FactoryBean 转为 bean，即增强后的返回对象确实是 Properties。</li>
+	 * 	<li>注解已经说明此 bean scope　类型，结果 bean FactoryBean 的 <code>isSingleton()</code> 无实际意义（？）。</li>
+	 * </ul>
+	 */
+	@Bean
+	@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+	public Object yamlPropertiesPrototype(Resource resource) {
+		YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+		yaml.setResources(resource);
+		return yaml;
+	}
+
+	/**
+	 * 实例化一个 {@link #yamlPropertiesPrototype(Resource)} 原型 bean。<p/>
+	 * 实现说明：<br/>
+	 * <ul>
+	 * 	<li>不能使用 {@link org.springframework.beans.factory.annotation.Lookup} 注解。
+	 * 此方法被 {@link #propertySourcesPlaceholderConfigurer(Resource)} bean 依赖，
+	 * 其为 BeanFactoryPostProcessor，最早被创建，注解相关 PostProcessor 等还未创建，其及其依赖不能使用相关注解。</li>
+	 * 	<li>最早调用此方法时，spring 容器功能还未完备，未能充分使用容器组装功能，但仍然使得此 bean 被容器管理。</li>
+	 * </ul>
+	 */
+	public Properties getYamlProperties(Resource resource) {
+		Object bean = getApplicationContext().getBean("yamlPropertiesPrototype", resource);
+		return (Properties) bean;
+	}
+	
+	/**
+	 * 实现说明：<br/>
+	 * <ul>
+	 * 	<li>此 bean 是 BeanFactoryPostProcessor，最早被创建，spring 容器功能还未完备。</li>
+	 * 	<li>作为容器基础设施的功能组件，应不要依赖注解等高级功能，可使用基础容器支持的相关接口等。
+	 * 如使用 {@link org.springframework.beans.factory.InitializingBean} 代替 {@link javax.annotation.PostConstruct}。</li>
+	 * 	<li>为减少创建基础组件的影响，如其依赖 configuration 组件应避免使用相关注解（测试 <code>@Autowired</code> 注解最终也未生效？），应将其及其必须依赖移动到单独的配置中。</li>
+	 * </ul>
+	 */
+	@Bean
+	public PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer(@Value("classpath:application.yml") Resource resource) {
+		PropertySourcesPlaceholderConfigurer config = new PropertySourcesPlaceholderConfigurer();
+		Properties prop = getYamlProperties(resource);
+		config.setProperties(prop);
+		return config;
+	}
+
+}
+```
+
+现在 spring 容器已经完全使用 java 配置，组件配置文件 `spring-servlet.xml` 已经没有用了，可删除之。
+至此使用 spring java 配置开发完毕，代码见 tag `spring-java-config`。
 
