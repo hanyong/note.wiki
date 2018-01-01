@@ -454,12 +454,14 @@ Servlet 如何访问 Spring 管理的组件呢？
 
 显然第 2 种方式更加一致和友好。
 
-Spring 还定义了自己版本的简化版 HttpServlet 接口，叫做 `HttpRequestHandler` 。
-Servlet 容器使用字符串 `name/value` 配置 Servlet 的方式不友好，
-Spring `HttpServletBean` 对 HttpServlet 进行了扩展优化，自动将 name/value 配置转化为 bean property 并调用相应的 setter 方法，然后执行 `initServletBean()`　初始化。
-这样开发 Servlet 更友好，并且在 Spring 环境下使用更灵活（Spring 下需要显式指定调用 `initServletBean()` 初始化）。
-如果 Servlet 依赖了 Spring 功能（如依赖注入）则只能在 Spring 环境下使用。
-Spring 也支持使用 `ServletWrappingController` 创建和管理传统 Servlet。
+* Spring 还定义了自己版本的简化版 HttpServlet 接口，叫做 `HttpRequestHandler` 。
+* Servlet 容器使用字符串 `name/value` 配置 Servlet 的方式不友好，Spring `HttpServletBean` 也对其进行了增强优化。
+
+	HttpServletBean 自动将 name/value 配置转化为 bean property 并调用相应的 setter 方法，然后执行 `initServletBean()`　初始化。
+这样开发和配置 Servlet 与 bean 类似，更加友好一致，在 Spring 环境下使用更加自然（Spring 下需要显式指定调用 `initServletBean()` 初始化）。
+如果相关 Servlet 依赖了 Spring 功能（如依赖注入）则只能在 Spring 环境下使用。
+
+* Spring 也支持使用 `ServletWrappingController` 创建和管理传统 Servlet。
 
 还有两个问题：
 1. 谁来创建 Spring 容器呢？
@@ -524,14 +526,14 @@ root 容器包含业务组件，servlet spring 容器包含 servlet 相关组件
 * 示例代码中使用了 `@Autowired` 注解自动注入依赖，创建 `AutowiredAnnotationBeanPostProcessor` 识别处理此注解。
 * spring http request handler 有多种形式，使用 `HandlerAdapter` 适配不同形式的 handler。
 默认支持 HttpRequestHandler，不支持 Servlet。
-配置 SimpleServletHandlerAdapter 支持 Servlet，同时会阻止默认支持 HttpRequestHandler，如有需要可再显式配置 `HttpRequestHandlerAdapter`。
+配置 SimpleServletHandlerAdapter 支持 Servlet，同时取代了默认支持 HttpRequestHandler 的 `HttpRequestHandlerAdapter`。
 * Servlet 中的业务逻辑剥离到 MessageService，在 Spring 中配置创建此服务组件。
 * Spring 使用 `HandlerMapping` 路由请求，默认包含 `BeanNameUrlHandlerMapping`，即将 bean 名字对应的 URL 路由到此 bean 处理。
 还可以配置 `SimpleUrlHandlerMapping` 按 ant path pattern 路由请求，类似 Servlet 容器中的 `url-pattern` 但更灵活强大。
 这里创建 "/hello" bean 处理此 URL。
 * HelloServlet 是一个 HttpServletBean，需要显式声明执行 `initServletBean()` 初始化。
 Servlet 容器创建 HttpServletBean 时会设置 ServletConfig 并执行 `init()`，
-在 spring 中创建时，没有 ServletConfig，不能执行 `init()`，应执行 `initServletBean()`，相关依赖使用 bean property 设置。
+在 spring 中创建时，没有 ServletConfig，不能执行 `init()`，应显式指定执行 `initServletBean()`。
 
 MessageService　代码如下，为简单起见此处就不搞接口实现分离了：
 
@@ -719,6 +721,7 @@ Spring 配置外部化是将常用的组件配置抽取到独立的外部属性�
 Spring 的组件拆分非常细致，这使我们可以灵活的选择组件，精确的控制细节。
 但这也有一些不足，我们需要了解很多组件的细节，配置很多东西，开发多个应用时还会有大量重复的配置编写工作。
 如当前一个简单 Hello World 程序已经定义了一堆 bean。
+Spring 定义了几种 `ApplicationEvent`，可添加 `ApplicationListener` 组件或使用 `@EventListener` 监听事件。
 添加 AppRefreshedListener 打印 bean 列表，可见除了配置文件定义的 bean 外，
 还有 environment, lifecycleProcessor 等若干基本功能 bean，当前共 19 个 bean。
 
@@ -737,14 +740,27 @@ Spring 提供了一些 XML 标签来简化配置。
 	<context:component-scan base-package="com.example.javawebdev"></context:component-scan>
 ```
 
-类定义上添加 bean 定义注解，即可替代配置文件中相关 bean 定义。
-如 `HelloController` 上添加 `@Controller("/hello")`，即表示使用此类定义一个名为 "/hello" 的 bean，其角色为 controller。
-也可以使用无指定角色的 `@Component` 注解。
+类定义上添加组件注解，即可替代配置文件中相关 bean 定义。
+如 `HelloController` 上添加 `@Controller("/hello")`，表示使用此类定义一个名为 "/hello" 的 bean，其角色为 controller。
+也可以使用不指定角色的 `@Component` 注解。
 `@Value` 注解可使用占位符引用外部属性配置。
-注意 `${}` 是占用符，`#{}` 是 Spring 表达式（SpEL）。
+注意 `${}` 是占用符，`#{}` 是 Spring 表达式（SpEL），两者不同。
 
-使用注解配置可以减少很多 XML 配置，应用配置维护更加简单。
-示例代码见 tag `spring-annotation`。
+* `AnnotationConfigApplicationContext` 和 `AnnotationConfigWebApplicationContext`
+默认会启用注解配置功能，不需要手动配置注解处理组件。
+注意后者是 `AbstractRefreshableApplicationContext`，前者不是。
+* 可使用 `@ImportResource` 注解引用 Spring 组件配置文件。
+
+优点：
+* 使用注解可以减少很多 XML 配置，应用配置维护更加简单。
+
+缺点：
+* 使用 `@Component` 等组件注解需要入侵类代码，相当于硬编码组件定义，使用不够灵活。
+常常使用 `@ComponentScan` 以 package 维度引入组件。
+* 三方库的类不能直接添加 `@Component` 等组件注解，可使用 `@Import` 按需引入。
+但字段注解仍无法添加（？），需要手动装配。
+
+改造示例代码使用注解，结果见 tag `spring-annotation`。
 
 ## Java 配置
 
