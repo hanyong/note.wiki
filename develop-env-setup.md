@@ -72,3 +72,29 @@ StartupWMClass=eclipse-java
 	* 取消勾选 "Inert single proposals automatically" 。
 	* 取消勾选 "Use static imports" 。
 
+## direnv
+
+https://direnv.net/
+
+## sdkman
+
+* 环境变量配置 `SDKMAN_OFFLINE_MODE=true`。
+
+* 配置文件 `~/.sdkman/etc/config`，设置 `sdkman_colour_enable=false`。
+
+	```
+sed -r -e 's#^(sdkman_colour_enable)=.*$#\1=false#g' ~/.sdkman/etc/config -i	
+	```
+
+* 不要自动检查版本，`~/.sdkman/bin/sdkman-init.sh` 注释掉如下一行：
+
+	```
+SDKMAN_REMOTE_VERSION=$(__sdkman_secure_curl_with_timeouts "$VERSION_URL")
+	```
+
+	sed 命令：
+
+	```
+sed -r -e '/^(\s|#)*SDKMAN_REMOTE_VERSION=\$\(__sdkman_secure_curl/ s/(^\s*)#?(SDKMAN)/\1#\2/g' ~/.sdkman/bin/sdkman-init.sh -i
+	```
+
