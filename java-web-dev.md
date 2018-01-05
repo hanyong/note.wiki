@@ -915,3 +915,95 @@ public class AppPlaceholderConfig extends ApplicationObjectSupport {
 现在 spring 容器已经完全使用 java 配置，组件配置文件 `spring-servlet.xml` 已经没有用了，可删除之。
 至此使用 spring java 配置开发完毕，代码见 tag `spring-java-config`。
 
+## Servlet Java 配置
+
+在 Spring 推出注解和 Java 配置的时候，Servlet 规范也定义了一些注解和 Java 配置。
+当然 Spring 组件定义和装配能力比较 Servlet 容器强大的多，使用也简单的多。
+同样 Servlet 容器 Java 配置可以将 `web.xml` 中的配置转换为 Java 注解和代码，从而使用和维护更加自然方便。
+
+操作 Servlet 容器的 API 是 `javax.servlet.ServletContext`，
+Java 配置的主要入口是 `javax.servlet.ServletContainerInitializer`，
+这个接口的实现不是直接操作 ServletContext，而是用 `@HandlesTypes` 注解声明其处理的类型，
+Servlet 容器将处理类 `Class<?>` 集合和 ServletContext 一起传给入口类。
+其好像只是一个中转，处理类才是真正干活的。
+Spring 定义了一个入口类 `SpringServletContainerInitializer`，其处理类是 `WebApplicationInitializer`。
+这个入口由 Servlet 容器发起，此时还没有 spring 容器，能做的事情很有限，与在 `web.xml` 中类似。
+Spring 的入口实现也很简单，使用默认构造函数挨个实例化处理类 WebApplicationInitializer，
+按优先级排序后挨个传入 ServletContext 进行调用。主要功劳就是按优先级排序。
+
+Spring 中 WebApplicationInitializer 有两个主要实现：
+
+* AbstractContextLoaderInitializer，创建 ContextLoaderListener 以加载 root ApplicationContext。
+* AbstractAnnotationConfigDispatcherServletInitializer，创建并注册 DispatcherServlet 及对应的 Filter。
+* 后者继承了前者，所以可以可选地完成前者的功能。
+
+将 `web.xml` 中配置翻译为 java 代码如下：
+
+```java
+public class AppServletContextConfig {
+
+	public static class DispatcherServletInitializer extends AbstractAnnotationConfigDispatcherServletInitializer {
+		
+		@Override
+		protected Class<?>[] getRootConfigClasses() {
+			// 不创建 root ApplicationContext
+			return null;
+		}
+
+		protected Class<?>[] servletConfigClasses = { com.example.javawebdev.AppContextConfig.class, };
+		
+		@Override
+		protected Class<?>[] getServletConfigClasses() {
+			return servletConfigClasses;
+		}
+
+		protected String[] servletMappings = { "/*", };
+
+		@Override
+		protected String[] getServletMappings() {
+			return servletMappings;
+		}
+
+	}
+	
+	public static class JspServletInitializer implements WebApplicationInitializer {
+
+		public static final String TomcatJspServletName = "jsp";
+		
+		@Override
+		public void onStartup(ServletContext servletContext) throws ServletException {
+			ServletRegistration reg = servletContext.getServletRegistration(TomcatJspServletName);
+			reg.addMapping("/WEB-INF/jsp/*");
+		}
+		
+	}
+
+}
+```
+
+* 这里 WebApplicationInitializer 执行顺序不重要，所以没有设置优先级。
+
+之后 `web.xml` 中的相关代码可以删除。
+至此使用 servlet java 配置开发完毕，代码见 `servlet-java-config`。
+
+## Spring Boot
+
+Spring Boot 是帮助我们简单快速的使用 Spring 框架及三方库的工具、框架和最佳实践指导。
+近年来开始快速流行。
+可以认为 Spring Boot 是 Spring 框架及三方库的下游。
+前面提到仅仅是引入 `spring-boot-dependencies` 帮助我们管理依赖，就能省去不少使用三方库时确定版本的麻烦。
+
+Servlet 容器中使用 `ContextLoaderListener` 和 `DispatcherServlet` 管理 ApplicationContext，
+非 Servlet 容器则可使用 Spring Boot 管理，默认使用注解和 java 配置，指定入口配置类即可，简单用法如下：
+
+```java
+	public static void main(String[] args) {
+		SpringApplication.run(AppContextConfig.class, args);
+	}
+```
+
+仅仅是这一句简单代码已经帮我们做了不少事情：
+* 创建并管理 Spring 容器。
+* ConfigFileApplicationListener 自动读取属性配置文件。
+* LoggingApplicationListener 自动配置好日志配置。
+
