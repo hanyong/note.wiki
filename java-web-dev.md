@@ -1018,10 +1018,11 @@ Servlet 容器中使用 `ContextLoaderListener` 和 `DispatcherServlet` 管理 A
 ## Spring Boot 使用嵌入式 Servlet 容器
 
 Spring Boot 应用通常使用嵌入式 Servlet 容器，
-使用 `EmbeddedServletContainerAutoConfiguration` 按典型（约定）方式配置使用，
+可引入 `EmbeddedServletContainerAutoConfiguration` 按典型（约定）方式使用，
+引入 `ServerPropertiesAutoConfiguration` 使用 `ServerProperties` 进行简单配置。
 支持 tomcat, jetty, undertow 等容器，`spring-boot-starter-web` 默认依赖 `spring-boot-starter-tomcat`，即使用 tomcat。
-可引入 `ServerPropertiesAutoConfiguration` 使用 `ServerProperties` 配置，
-默认在 tmp 目录下创建临时目录作为 `catalina.base`，可配置 `server.tomcat.basedir` 修改，但不能直接配置 docBase。
+默认在 tmp 目录下创建临时目录作为 `catalina.base`，可配置 `server.tomcat.basedir` 修改。
+默认不能直接配置 docBase，但会查找使用 `src/main/webapp` 等标准路径。
 
 添加如下注解：
 
@@ -1086,10 +1087,18 @@ servlet 必须注册到 servlet 容器（？），这与普通 servlet 容器中
 loadOnStartup 默认为 -1（因为 spring 容器已经加载完成），可通过 `WebMvcProperties` 设置为 1。
 
 应用添加引入 `org.springframework.boot.autoconfigure.web.DispatcherServletAutoConfiguration.DispatcherServletRegistrationConfiguration`。
-spring 1.5.9.RELEASE　有 bug（？），DispatcherServlet 注册到 `/` 后，自动注册的 Servlet 只有一个 HelloServlet，依然注册到 `/`。
+spring 1.5.9.RELEASE　有 bug（？），DispatcherServlet 注册到 `/` 后，自动注册的 Servlet 只有一个 HelloServlet，依然注册到 `/`，但貌似没影响（？）。
 
 ```
 2018-01-06 16:00:16.112  INFO 8777 --- [ost-startStop-1] o.s.b.w.servlet.ServletRegistrationBean  : Mapping servlet: 'dispatcherServlet' to [/]
 2018-01-06 16:00:16.120  INFO 8777 --- [ost-startStop-1] o.s.b.w.servlet.ServletRegistrationBean  : Mapping servlet: '/helloServlet' to [/]
 ```
+
+嵌入式 tomcat 默认也会注册 default servlet，存在 jsp 相关类时自动注册 jsp servlet。
+spring boot 中 dispatcherServlet 注册到默认路径 `/`，不会影响 jsp servlet 的可用性。
+
+spring boot 中不再使用 AppServletContextConfig，同时可将仅 spring boot 使用的配置移动到单独的 package 和类，
+这样应用在普通 servlet 容器中部署或作为独立应用运行都可以。
+
+代码见 tag `spring-boot`。
 
