@@ -986,15 +986,14 @@ public class AppServletContextConfig {
 之后 `web.xml` 中的相关代码可以删除。
 至此使用 servlet java 配置开发完毕，代码见 `servlet-java-config`。
 
-## Spring Boot
+## Spring Boot 快速开发
 
-Spring Boot 是帮助我们简单快速的使用 Spring 框架及三方库的工具、框架和最佳实践指导。
-近年来开始快速流行。
-可以认为 Spring Boot 是 Spring 框架及三方库的下游。
+Spring Boot 帮助我们简单快速的使用 Spring 框架及三方库，提供框架、工具和最佳实践指导。
+可以认为 Spring Boot 是对 Spring 框架及三方库的典型用法包装，由于其简单方便，近年来开始快速流行。
 前面提到仅仅是引入 `spring-boot-dependencies` 帮助我们管理依赖，就能省去不少使用三方库时确定版本的麻烦。
 
 Servlet 容器中使用 `ContextLoaderListener` 和 `DispatcherServlet` 管理 ApplicationContext，
-非 Servlet 容器则可使用 Spring Boot 管理，默认使用注解和 java 配置，指定入口配置类即可，简单用法如下：
+非 Servlet 容器中则可使用 Spring Boot 管理，其默认使用注解和 java 配置，指定入口配置类即可，简单用法如下：
 
 ```java
 	public static void main(String[] args) {
@@ -1004,6 +1003,93 @@ Servlet 容器中使用 `ContextLoaderListener` 和 `DispatcherServlet` 管理 A
 
 仅仅是这一句简单代码已经帮我们做了不少事情：
 * 创建并管理 Spring 容器。
-* ConfigFileApplicationListener 自动读取属性配置文件。
-* LoggingApplicationListener 自动配置好日志配置。
+* ConfigFileApplicationListener 自动读取属性配置文件。应用一般不再使用组件（bean 定义）配置文件，配置文件通常指属性配置。
+* LoggingApplicationListener 自动配置日志。
+
+前面提到更大粒度的组件可以简化使用，spring boot 则更进一步：
+* Spring Boot 包含了典型（约定）方式使用 3 方库（或框架）的代码和组件配置。
+* 使用 `@EnableAutoConfiguration` 开启自动配置后，自动从 classpath 依赖库引入相关组件。
+如果不需要相关组件，则应将其从 classpath 上排除。
+* 自动补齐组件。可以自定义某个组件，自动配置只补齐缺失的组件，而不会重新定义已有组件。
+
+如果只需要使用某个依赖库的部分功能，或者希望更好的主动控制，则可以不使用 `@EnableAutoConfiguration`。
+同时可使用 `@ImportAutoConfiguration` 仅引入特定组件的自动配置。
+
+## Spring Boot 使用嵌入式 Servlet 容器
+
+Spring Boot 应用通常使用嵌入式 Servlet 容器，
+使用 `EmbeddedServletContainerAutoConfiguration` 按典型（约定）方式配置使用，
+支持 tomcat, jetty, undertow 等容器，`spring-boot-starter-web` 默认依赖 `spring-boot-starter-tomcat`，即使用 tomcat。
+可引入 `ServerPropertiesAutoConfiguration` 使用 `ServerProperties` 配置，
+默认在 tmp 目录下创建临时目录作为 `catalina.base`，可配置 `server.tomcat.basedir` 修改，但不能直接配置 docBase。
+
+添加如下注解：
+
+```java
+@ImportAutoConfiguration({
+	org.springframework.boot.autoconfigure.web.EmbeddedServletContainerAutoConfiguration.class,
+	org.springframework.boot.autoconfigure.web.ServerPropertiesAutoConfiguration.class,
+})
+```
+
+启动应用可看到 Servlet 容器中 HelloServlet 被注册为默认 Servlet，而 DispatcherServlet 没有被注册：
+
+```
+2018-01-06 13:50:28.740  INFO 7335 --- [ost-startStop-1] o.s.b.w.servlet.ServletRegistrationBean  : Mapping servlet: '/helloServlet' to [/]
+```
+
+打印 bean 信息发现如下信息：
+
+```
+contextAttributes = ... ..., org.apache.tomcat.util.scan.MergedWebXml=<?xml version="1.0" encoding="ISO-8859-1"?>
+<web-app version="3.0" xmlns="http://java.sun.com/xml/ns/javaee"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://java.sun.com/xml/ns/javaee
+	http://java.sun.com/xml/ns/javaee/web-app_3_0.xsd">
+</web-app>
+```
+
+之前在 servlet 容器中使用 java 配置时，其主动调用 `ServletContainerInitializer` 并传入 `ServletContext`，
+并调用到 `WebApplicationInitializer`，这样我们才能拿到 ServletContext 对象进行 java 配置。
+这个过程在创建 spring 容器之前，相关对象都是简单单例。
+spring boot 是先创建 spring 容器，再创建 servlet 容器，包含关系反转。
+spring boot 以完全编程的方式使用嵌入式 servlet 容器，不需要并禁用了 ServletContainerInitializer 的行为。
+因此 WebApplicationInitializer 没有被调用，从而没有注册 DispatcherServlet，是预期行为。
+
+参考：
+* issue 321: [Embedded Tomcat does not honor ServletContainerInitializers](https://github.com/spring-projects/spring-boot/issues/321)
+* issue 522: [Why is my WebApplicationInitializer not loaded](https://github.com/spring-projects/spring-boot/issues/522)
+
+作为替代，spring boot 定义了 `org.springframework.boot.web.servlet.ServletContextInitializer`　接口，
+支持在 spring 容器中创建 bean 来配置 servlet 容器，其接口方法定义与 WebApplicationInitializer 一样但使用更加自然友好。
+同时定义了其常用实现 `ServletRegistrationBean`, `ServletListenerRegistrationBean`, `ServletListenerRegistrationBean` 等。
+
+小结：
+* servlet 容器 java 配置入口：javax.servlet.ServletContainerInitializer 。
+* spring 实现：org.springframework.web.SpringServletContainerInitializer，转接到处理器接口：WebApplicationInitializer 。
+* spring boot 中的替代增强接口：org.springframework.boot.web.servlet.ServletContextInitializer 。
+
+使用：
+* 如果希望在普通 servlet 容器和 spring boot 中同时可用，可同时实现 WebApplicationInitializer 和 ServletContextInitializer 接口，方法定义一样。
+* 如果依赖 spring 容器（非简单对象），则只能在 spring boot 中使用，不要实现 WebApplicationInitializer 接口，只实现 ServletContextInitializer 接口。
+* 普通 servlet 容器中只需要定义类，只能创建简单对象。spring boot 需要创建 bean，因此更灵活强大。
+
+spring 容器中有未被注册的 servlet bean 时，spring boot　使用 `ServletContextInitializerBeans.addAdaptableBeans` 默认自动创建补齐 ServletRegistrationBean 将其注册到 servlet 容器。
+servlet 必须注册到 servlet 容器（？），这与普通 servlet 容器中使用 spring 容器不同。
+参考 `ServletContextInitializerBeans.ServletRegistrationBeanAdapter.createRegistrationBean(String, Servlet, int)`，
+注册规则为 `DISPATCHER_SERVLET_NAME` (dispatcherServlet) 或只有一个 bean 时注册到 `/`，否则注册到 `/` + name + `/` 。
+为避免这种差异，应避免直接使用 servlet（？），可将其包装到 ServletWrappingController。
+
+普通 servlet 容器中使用 DispatcherServlet 创建 spring web 容器。
+反之 spring boot 默认在 spring web 容器中配置注册 DispatcherServlet（可使用 `DispatcherServletAutoConfiguration`）并注入 spring web 容器，
+设置 `webApplicationContextInjected` 为 true。
+loadOnStartup 默认为 -1（因为 spring 容器已经加载完成），可通过 `WebMvcProperties` 设置为 1。
+
+应用添加引入 `org.springframework.boot.autoconfigure.web.DispatcherServletAutoConfiguration.DispatcherServletRegistrationConfiguration`。
+spring 1.5.9.RELEASE　有 bug（？），DispatcherServlet 注册到 `/` 后，自动注册的 Servlet 只有一个 HelloServlet，依然注册到 `/`。
+
+```
+2018-01-06 16:00:16.112  INFO 8777 --- [ost-startStop-1] o.s.b.w.servlet.ServletRegistrationBean  : Mapping servlet: 'dispatcherServlet' to [/]
+2018-01-06 16:00:16.120  INFO 8777 --- [ost-startStop-1] o.s.b.w.servlet.ServletRegistrationBean  : Mapping servlet: '/helloServlet' to [/]
+```
 
