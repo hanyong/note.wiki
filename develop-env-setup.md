@@ -83,10 +83,10 @@ https://direnv.net/
 * 配置文件 `~/.sdkman/etc/config`，设置 `sdkman_colour_enable=false`。
 
 	```
-sed -r -e 's#^(sdkman_colour_enable)=.*$#\1=false#g' ~/.sdkman/etc/config -i	
+sed -r -e 's#^(sdkman_colour_enable)=.*$#\1=false#g' ~/.sdkman/etc/config -i
 	```
 
-* 不要自动检查版本，`~/.sdkman/bin/sdkman-init.sh` 注释掉如下一行：
+* -不要自动检查版本，`~/.sdkman/bin/sdkman-init.sh` 注释掉如下一行：-（新版本不再需要？）
 
 	```
 SDKMAN_REMOTE_VERSION=$(__sdkman_secure_curl_with_timeouts "$VERSION_URL")
