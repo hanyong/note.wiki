@@ -1102,3 +1102,17 @@ spring boot 中不再使用 AppServletContextConfig，同时可将仅 spring boo
 
 代码见 tag `spring-boot`。
 
+## spring boot 应用配置文件
+
+通常不用考虑应用在非 spring boot 下运行的兼容性，这样可以更好的发挥 spring boot 的优势。
+一些没有用的文件可以删除，项目代码结构更加简洁。
+或者核心代码共享，仅 war 包或 spring boot 需要（或可用）的文件和代码拆分到单独的项目和 package。
+现在 `web.xml` 已经是空配置文件，spring boot 使用完全编程化方式配置，也不需要此文件。
+webapp 目录下剩下的都是静态资源文件，按照 webjars 规范，静态资源文件可以移动到 classpath `META-INF/resources/` 目录下，
+那么剩下的只有 JSP（？）及其 taglib 的 tagdir 需要引用 webapp（ServletContext）路径。
+如果这些文件也去掉，spring boot 项目可使用 jar 类型而不是 war，避免误用。
+
+之前我们配置了 YamlPropertiesFactoryBean　来读取 YAML 配置文件。
+spring boot 会自动读取配置文件到 spring 容器 Environment，并且默认支持 YAML 等格式，
+而 PropertySourcesPlaceholderConfigurer 默认会使用 Environment，这样其配置可以大大简化，直接引入类作为简单 bean 即可。
+
