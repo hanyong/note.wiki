@@ -12,7 +12,7 @@ getopt 对命令行参数进行标准化解析，结果使用 shell 标准化表
 * 未输入的可选参数表示为空字符串。
 * 使用特殊参数 `--` 分割选项参数与非选项参数，即使没有参数。
 
-标准用法为：
+典型用法如下：
 
 ```sh
 getopt [options] -o|--options optstring [options] [--] parameters
@@ -21,7 +21,24 @@ getopt [options] -o|--options optstring [options] [--] parameters
 * `-o` 指定短选项，`-l` 指定长选项。
 * 要解析的参数列表作为 getopt 的非选项参数，出现在特殊参数 `--`（可选）之后。
 
-同时支持简洁用法，options 可省略，短选项字符串为第一个非选项参数：
+代码示例：
+
+```sh
+TEMP="$(getopt -o x -- "${@}")"
+eval set -- "${TEMP}"
+case "${1}" in
+x)
+	# ... ...
+	shift
+	;;
+--)
+	shift
+	break
+	;;
+esac
+```
+
+同时 getopt 支持简洁用法，options 可省略，短选项字符串为第一个非选项参数：
 
 ```
 getopt [options] [--] optstring parameters
