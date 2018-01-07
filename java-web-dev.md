@@ -1103,7 +1103,7 @@ spring 1.5.9.RELEASE　有 bug（？），DispatcherServlet 注册到 `/` 后，
 2018-01-06 16:00:16.120  INFO 8777 --- [ost-startStop-1] o.s.b.w.servlet.ServletRegistrationBean  : Mapping servlet: '/helloServlet' to [/]
 ```
 
-嵌入式 tomcat 默认也会注册 default servlet，存在 jsp 相关类时自动注册 jsp servlet。
+嵌入式 tomcat 默认也会注册 default servlet，存在 jsp 相关类时自动注册 jsp servlet，其通过内部 API 添加，因此没有看到 servlet 注册日志。
 spring boot 中 dispatcherServlet 注册到默认路径 `/`，不会影响 jsp servlet 的可用性。
 
 spring boot 中不再使用 AppServletContextConfig，同时可将仅 spring boot 使用的配置移动到单独的 package 和类，
