@@ -1016,6 +1016,10 @@ Spring Boot 应用一般不再使用组件（bean 定义）配置文件，以后
 如果只需要使用某个依赖库的部分功能，或者希望更好的主动控制，则可以不使用 `@EnableAutoConfiguration`。
 同时可使用 `@ImportAutoConfiguration` 仅引入特定组件的自动配置。
 
+我们之前使用 `ApplicationListener<ContextRefreshedEvent>` 在 spring 容器初始化后执行相关动作，
+spring boot 中可以直接使用 `ApplicationRunner` 实现类似功能。
+传统应用如果只依赖部分 bean，也可以直接在 bean 初始化方法中执行相关动作。
+
 ## Spring Boot 使用嵌入式 Servlet 容器
 
 Spring Boot 应用通常使用嵌入式 Servlet 容器，
@@ -1070,6 +1074,7 @@ spring boot 以完全编程的方式使用嵌入式 servlet 容器，不需要�
 * servlet 容器 java 配置入口：javax.servlet.ServletContainerInitializer 。
 * spring 实现：org.springframework.web.SpringServletContainerInitializer，转接到处理器接口：WebApplicationInitializer 。
 * spring boot 中的替代增强接口：org.springframework.boot.web.servlet.ServletContextInitializer 。
+* spring boot 实现 WebApplicationInitializer 兼容传统 war 应用：SpringBootServletInitializer 。
 
 使用：
 * 如果希望在普通 servlet 容器和 spring boot 中同时可用，可同时实现 WebApplicationInitializer 和 ServletContextInitializer 接口，方法定义一样。
@@ -1099,26 +1104,18 @@ spring 1.5.9.RELEASE　有 bug（？），DispatcherServlet 注册到 `/` 后，
 spring boot 中 dispatcherServlet 注册到默认路径 `/`，不会影响 jsp servlet 的可用性。
 
 spring boot 中不再使用 AppServletContextConfig，同时可将仅 spring boot 使用的配置移动到单独的 package 和类，
-这样应用在普通 servlet 容器中部署或作为独立应用运行都可以。
+这样应用在传统 servlet 容器中作为 war 部署或作为独立应用运行都可以。
 
 代码见 tag `spring-boot`。
 
 ## spring boot 应用配置文件
-
-通常不用考虑应用在非 spring boot 下运行的兼容性，以更好的发挥 spring boot 的优势。
-一些没用的文件和代码可以移除，项目代码结构也更加简洁。
-核心代码可以共享，仅 war 包或 spring boot 需要（可用）的文件和代码可以拆分到单独的项目和 package。
-现在 `web.xml` 已经是空配置文件，spring boot 使用完全编程化方式配置，也不需要此文件。
-webapp 目录下剩下的都是静态资源文件，按照 webjars 规范，静态资源文件可以移动到 classpath `META-INF/resources/` 目录下。
-但现在 JSP（？）及其 taglib 的 tagdir 还是需要引用 webapp（ServletContext）路径。
-如果这些 ServletContext 路径依赖也可以去掉，spring boot 项目可使用 jar 类型而不是 war 类型，避免误用。
 
 之前我们配置了 YamlPropertiesFactoryBean　来读取 YAML 配置文件。
 spring boot 会自动读取配置文件到 spring 容器的 Environment，并且默认支持 YAML 等格式，
 而 PropertySourcesPlaceholderConfigurer 默认会使用 Environment，这样其配置可以大大简化，直接作为简单 bean 引入即可。
 spring boot 还默认支持 `ConfigFileApplicationListener.ACTIVE_PROFILES_PROPERTY` ("spring.profiles.active") 配置，可以指定读取额外的 profile 配置文件。
 
-前面我们使用占位符引用属性配置，spring boot 更进一步，提供 `@ConfigurationProperties` 注解可直接将属性配置与 bean 字段绑定。
+前面我们使用占位符引用属性配置，spring boot 更进一步，提供 `@ConfigurationProperties` 注解（同时使用 `@EnableConfigurationProperties` 启用）可直接将属性配置与 bean 字段绑定。
 这有几个优势：
 * 整个 bean 属性配置打包，只需要指定属性配置前缀，自动按 bean 字段名绑定，不需要重复指定每个字段。
 * Spring 属性编辑器（eclipse 插件）自动关联 bean 类定义及相关元信息，可提供类型信息、自动补齐、输入校验等便捷实用的功能。
@@ -1129,4 +1126,49 @@ spring boot 还默认支持 `ConfigFileApplicationListener.ACTIVE_PROFILES_PROPE
 * 应用自定义属性需要生成元信息才能被属性编辑器识别，添加依赖 `spring-boot-configuration-processor` (可通过 eclipse 插件添加 starter 添加）即可自动生成元信息。
 插件添加此依赖默认 scope 为 `compileOnly`，maven 不支持此 scope（？），可修改为 `compile`（删除 scope 配置，默认即 compile）。
 * `@ConfigurationProperties` 不依赖 PropertySourcesPlaceholderConfigurer，彼此独立。配置属性更方便，占位符使用场景更多。
+
+## Spring Boot 打包部署
+
+现在 `web.xml` 已经是空配置文件，spring boot 使用完全编程化方式配置，也不需要此文件。
+webapp 目录下剩下的都是静态资源文件，按照 Servlet 3 webjars 规范，静态资源文件（`WEB-INF/` 下是 servlet 容器内部静态资源）可以移动到 classpath `META-INF/resources/` 目录下。
+spring boot 项目可使用 jar 类型而不是 war 类型，webapp 根目录（docBase）已经不重要（所以 ServerProperties 未包含 docBase 配置？）。
+但目前 eclipse JSP 编辑器仍然是从 webapp 目录定位 taglib 的 tagdir，因此会报错误和警告。
+eclipse web 项目可配置 "Deployment Assembly"，默认配置 Source "/src/main/webapp" 部署到 Deploy Path "/"，
+eclipse jar 项目转为 Facets Form，添加 "Dynamic Web Module"，即会出现此设置页面，但这样操作手动并且有缺漏。
+可考虑将 JSP 静态资源抽取到单独的 war 项目，并打包为 webjars（？）。
+
+Spring Boot 也考虑了在 Servlet 容器中作为了普通 war 应用部署的兼容性。
+基本办法就是实现 `WebApplicationInitializer` 接口创建管理 Spring Boot 容器，
+`SpringBootServletInitializer` 已经完成了这些工作但默认为抽象类所以不会被启用，这应该是唯一一个需要的 WebApplicationInitializer 。
+具体化 SpringBootServletInitializer，引入应用配置入口类即可。
+参考文档 Create a deployable war file: https://docs.spring.io/spring-boot/docs/1.5.9.RELEASE/reference/htmlsingle/#howto-create-a-deployable-war-file 。
+
+```java
+
+@ImportAutoConfiguration({
+	org.springframework.boot.autoconfigure.web.EmbeddedServletContainerAutoConfiguration.class,
+	org.springframework.boot.autoconfigure.web.ServerPropertiesAutoConfiguration.class,
+	org.springframework.boot.autoconfigure.web.DispatcherServletAutoConfiguration.class,
+})
+@Import({
+	com.example.javawebdev.AppContextConfig.class,
+})
+public class App extends SpringBootServletInitializer {
+	
+	@Override
+	protected SpringApplicationBuilder configure(SpringApplicationBuilder builder) {
+		return builder.sources(App.class);
+	}
+	
+	public static void main(String[] args) {
+		SpringApplication.run(App.class, args);
+	}
+	
+}
+```
+
+* 嵌入式 Servlet 容器等组件是自动配置，在传统 Servlet 容器中部署时不会生效，相关依赖可设置为 provided 。
+* 一些没用的文件和代码可以移除，项目代码结构更加简洁。特别是其他 WebApplicationInitializer 实现必须移除，只能保留 SpringBootServletInitializer 。
+
+至此使用 spring boot 开发完成，代码见 tag `spring-boot-war`。
 
