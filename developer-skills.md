@@ -27,16 +27,18 @@ getopt [options] -o|--options optstring [options] [--] parameters
 ```sh
 TEMP="$(getopt -o x -- "${@}")"
 eval set -- "${TEMP}"
-case "${1}" in
-x)
-	# ... ...
-	shift
-	;;
---)
-	shift
-	break
-	;;
-esac
+while true ; do
+	case "${1}" in
+	-x)
+		# ... ...
+		shift
+		;;
+	--)
+		shift
+		break
+		;;
+	esac
+done
 ```
 
 同时 getopt 支持简洁用法，options 可省略，短选项字符串为第一个非选项参数：
