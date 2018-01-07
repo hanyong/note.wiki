@@ -1116,4 +1116,17 @@ webapp 目录下剩下的都是静态资源文件，按照 webjars 规范，静�
 之前我们配置了 YamlPropertiesFactoryBean　来读取 YAML 配置文件。
 spring boot 会自动读取配置文件到 spring 容器的 Environment，并且默认支持 YAML 等格式，
 而 PropertySourcesPlaceholderConfigurer 默认会使用 Environment，这样其配置可以大大简化，直接作为简单 bean 引入即可。
+spring boot 还默认支持 `ConfigFileApplicationListener.ACTIVE_PROFILES_PROPERTY` ("spring.profiles.active") 配置，可以指定读取额外的 profile 配置文件。
+
+前面我们使用占位符引用属性配置，spring boot 更进一步，提供 `@ConfigurationProperties` 注解可直接将属性配置与 bean 字段绑定。
+这有几个优势：
+* 整个 bean 属性配置打包，只需要指定属性配置前缀，自动按 bean 字段名绑定，不需要重复指定每个字段。
+* Spring 属性编辑器（eclipse 插件）自动关联 bean 类定义及相关元信息，可提供类型信息、自动补齐、输入校验等便捷实用的功能。
+
+用法：
+* 配置属性通常作为专门的配置 bean，如之前提到的 `ServerProperties`, `WebMvcProperties` 等。
+这样有两个好处是：(1) 简单易维护。(2) 便于被多个 bean 复用。
+* 应用自定义属性需要生成元信息才能被属性编辑器识别，添加依赖 `spring-boot-configuration-processor` (可通过 eclipse 插件添加 starter 添加）即可自动生成元信息。
+插件添加此依赖默认 scope 为 `compileOnly`，maven 不支持此 scope（？），可修改为 `compile`（删除 scope 配置，默认即 compile）。
+* `@ConfigurationProperties` 不依赖 PropertySourcesPlaceholderConfigurer，彼此独立。配置属性更方便，占位符使用场景更多。
 
