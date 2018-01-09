@@ -155,3 +155,14 @@ public class App extends ApplicationObjectSupport implements ApplicationRunner {
 }
 ```
 
+运行结果：
+
+```
+rick init 0
+rick init 1
+rick init 2
+rick destroy 2
+rick destroy 1
+rick destroy 0
+```
+
