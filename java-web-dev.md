@@ -1134,11 +1134,17 @@ spring boot 还默认支持 `ConfigFileApplicationListener.ACTIVE_PROFILES_PROPE
 
 现在 `web.xml` 已经是空配置文件，spring boot 使用完全编程化方式配置，也不需要此文件。
 webapp 目录下剩下的都是静态资源文件，按照 Servlet 3 webjars 规范，静态资源文件（`WEB-INF/` 下是 servlet 容器内部静态资源）可以移动到 classpath `META-INF/resources/` 目录下。
-spring boot 项目可使用 jar 类型而不是 war 类型，webapp 根目录（docBase）已经不重要（所以 ServerProperties 未包含 docBase 配置？）。
+webapp 根目录（docBase）已经不重要（所以 ServerProperties 未包含 docBase 配置？）。
 但目前 eclipse JSP 编辑器仍然是从 webapp 目录定位 taglib 的 tagdir，因此会报错误和警告。
-eclipse web 项目可配置 "Deployment Assembly"，默认配置 Source "/src/main/webapp" 部署到 Deploy Path "/"，
-eclipse jar 项目转为 Facets Form，添加 "Dynamic Web Module"，即会出现此设置页面，但这样操作手动并且有缺漏。
-可考虑将 JSP 静态资源抽取到单独的 war 项目，并打包为 webjars（？）。
+eclipse web 项目可配置 "Deployment Assembly"，默认配置 Source "/src/main/webapp" 部署到 Deploy Path "/"。
+
+spring boot 项目可从 war 类型修改为 jar 类型，但 eclipse 将不会自动友好支持 JSP 编辑等 web 特性。
+解决办法：
+* 可考虑将 JSP 静态资源抽取到单独的 war 项目，并打包为 webjars（？）。
+* 手动添加相关 web 特性支持，较麻烦且可能有错漏（？）。
+	1. 使用 `build-helper-maven-plugin` 添加 `src/main/webapp` 为资源文件并设置其打包到 `META-INF/resources/`（仅非 m2e 环境？）。
+	2. eclipse jar 项目转为 Faceted Form。添加 "Dynamic Web Module" 即会出现 "Deployment Assembly" 设置页面。
+需要手动设置相关 Facet 版本与项目匹配，如 "Java" 版本匹配，"Dynamic Web Module" 与 servlet 版本匹配（？）。
 
 Spring Boot 也考虑了在 Servlet 容器中作为了普通 war 应用部署的兼容性。
 基本办法就是实现 `WebApplicationInitializer` 接口创建管理 Spring Boot 容器，
