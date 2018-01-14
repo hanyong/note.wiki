@@ -32,6 +32,7 @@
 
 * 2017-12-09 [Spring Java Web 开发进化史 2017](java-web-dev)
 * 2017-12-31 [Spring 开发技巧](spring-skills)
+* 2018-01-10 [Spring bean scope 用法分析](spring-bean-scope)
 * 2017-12-21 [eclipse 使用技巧](eclipse-skills)
 * 2017-01-31 [websocket 开发指南](websocket)
 * 2016-08-20 [semantic-ui 使用](semantic-ui)
