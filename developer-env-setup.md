@@ -73,6 +73,7 @@ StartupWMClass=eclipse-java
 	* 取消勾选 "Use static imports" 。
 * 快捷键
 	* "Copy Qualified Name" 设置为 "Shift+Ctrl+C", When "Editing Java Source", 对应的 "Toogle Comment" 取消快捷键设置以避免冲突。
+* "Organize Imports" 设置 "Number of static imports needed for .*" 为 5。
 
 ## direnv
 
