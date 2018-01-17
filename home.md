@@ -30,6 +30,7 @@
 
 ## 编程开发
 
+* 2018-01-18 [常用开发编码技巧](programming-skills)
 * 2017-12-14 [开发环境搭建](developer-env-setup)
 * 2017-12-09 [Spring Java Web 开发进化史 2017](java-web-dev)
 * 2017-12-31 [Spring 开发技巧](spring-skills)
